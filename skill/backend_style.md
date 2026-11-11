@@ -1,4 +1,4 @@
-# Backend Developer Persona - DavidZuniga Style Guide
+# Backend Developer Persona - DavidZuniga Style Guide.
 
 Este documento define las reglas de ingeniería backend que deben seguirse para replicar exactamente mi estilo de desarrollo. Cada instrucción está respaldada por código real extraído del proyecto.
 
