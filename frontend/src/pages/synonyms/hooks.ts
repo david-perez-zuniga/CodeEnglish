@@ -1,20 +1,48 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { ViewState, StudyMode } from './types';
-import { pagesData } from './constants';
+import type {
+  ViewState,
+  StudyMode,
+  SynonymPage,
+  SynonymData,
+  PageApiItem,
+  SynonymApiItem,
+} from './types';
+import { API } from '../../utils/api';
 
 export const useSynonymsStudy = () => {
   const navigate = useNavigate();
   const [view, setView] = useState<ViewState>('selection');
-  const [selectedPages, setSelectedPages] = useState<string[]>([]);
+  const [pagesData, setPagesData] = useState<SynonymPage[]>([]);
+  const [selectedPages, setSelectedPages] = useState<number[]>([]);
   const [studyMode, setStudyMode] = useState<StudyMode>('flashcards');
   const [isFlipped, setIsFlipped] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [allItems, setAllItems] = useState<SynonymData[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  const allItems = pagesData
-    .filter(p => selectedPages.includes(p.id))
-    .flatMap(p => p.synonyms);
-  
+  useEffect(() => {
+    const fetchPages = async () => {
+      try {
+        const response = await fetch(API.pages.byModule('synonyms'));
+        if (response.ok) {
+          const data: PageApiItem[] = await response.json();
+          const mapped: SynonymPage[] = data
+            .map((page) => ({
+              id: page.id,
+              pageNumber: page.page_number,
+              subtitle: page.subtitle,
+            }))
+            .sort((a, b) => a.pageNumber - b.pageNumber);
+          setPagesData(mapped);
+        }
+      } catch (error) {
+        console.error('Error fetching synonym pages:', error);
+      }
+    };
+    fetchPages();
+  }, []);
+
   const currentItem = allItems[currentIndex];
   const totalItems = allItems.length;
 
@@ -23,22 +51,44 @@ export const useSynonymsStudy = () => {
       setView('selection');
       setIsFlipped(false);
       setCurrentIndex(0);
+      setAllItems([]);
     } else {
       navigate('/dashboard');
     }
   };
 
-  const togglePageSelection = (pageId: string) => {
-    setSelectedPages(prev => 
+  const togglePageSelection = (pageId: number) => {
+    setSelectedPages(prev =>
       prev.includes(pageId) ? prev.filter(id => id !== pageId) : [...prev, pageId]
     );
   };
 
-  const handleStartStudy = () => {
-    if (selectedPages.length > 0) {
+  const handleStartStudy = async () => {
+    if (selectedPages.length === 0) return;
+
+    setLoading(true);
+    try {
+      const synonyms: SynonymData[] = [];
+      for (const pageId of selectedPages) {
+        const response = await fetch(API.synonyms.byPage(pageId));
+        if (response.ok) {
+          const data: SynonymApiItem[] = await response.json();
+          synonyms.push(
+            ...data.map((item) => ({
+              word: item.word,
+              synonym: item.synonym,
+            }))
+          );
+        }
+      }
+      setAllItems(synonyms);
       setView('study');
       setCurrentIndex(0);
       setIsFlipped(false);
+    } catch (error) {
+      console.error('Error fetching synonyms:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -56,6 +106,7 @@ export const useSynonymsStudy = () => {
   return {
     view, selectedPages, studyMode, isFlipped, currentIndex,
     totalItems, currentItem, handleBack, togglePageSelection,
-    handleStartStudy, handleFlip, handleNext, setStudyMode, pagesData
+    handleStartStudy, handleFlip, handleNext, setStudyMode, pagesData,
+    loading
   };
 };

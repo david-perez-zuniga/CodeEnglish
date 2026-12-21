@@ -43,14 +43,14 @@ import {
 } from '../../components/StudyShared';
 import { useSynonymsStudy } from './hooks';
 import { STUDY_MODES } from './constants';
-import { FlipCardContainer, FlipCardInner, FlipCardFront, FlipCardBack, WordText, TapHint, SynonymText } from './styles';
+import { FlipCardContainer, FlipCardInner, FlipCardFront, FlipCardBack, WordText, TapHint, SynonymText, EmptyState } from './styles';
 
 export const SynonymsStudy = () => {
   const navigate = useNavigate();
   const {
     view, selectedPages, studyMode, isFlipped, currentIndex,
     totalItems, currentItem, handleBack, togglePageSelection,
-    handleStartStudy, handleFlip, handleNext, setStudyMode, pagesData
+    handleStartStudy, handleFlip, handleNext, setStudyMode, pagesData, loading
   } = useSynonymsStudy();
 
   return (
@@ -84,22 +84,30 @@ export const SynonymsStudy = () => {
             <SelectionTitle>Select your Synonym Pages</SelectionTitle>
             <SelectionSubtitle>Choose the pages you want to study today</SelectionSubtitle>
             
-            <CardsGrid>
-              {pagesData.map((page) => (
-                <PageCard
-                  key={page.id}
-                  $selected={selectedPages.includes(page.id)}
-                  onClick={() => togglePageSelection(page.id)}
-                >
-                  <CheckIconWrapper $selected={selectedPages.includes(page.id)}>
-                    {selectedPages.includes(page.id) && <CheckCircle2 size={14} />}
-                  </CheckIconWrapper>
-                  <PageTitle>Page {page.pageNumber}</PageTitle>
-                  <PageSubtitle>{page.subtitle}</PageSubtitle>
-                </PageCard>
-              ))}
-            </CardsGrid>
+            {loading ? (
+              <EmptyState>Loading...</EmptyState>
+            ) : pagesData.length === 0 ? (
+              <EmptyState>No synonym pages available yet.</EmptyState>
+            ) : (
+              <CardsGrid>
+                {pagesData.map((page) => (
+                  <PageCard
+                    key={page.id}
+                    $selected={selectedPages.includes(page.id)}
+                    onClick={() => togglePageSelection(page.id)}
+                  >
+                    <CheckIconWrapper $selected={selectedPages.includes(page.id)}>
+                      {selectedPages.includes(page.id) && <CheckCircle2 size={14} />}
+                    </CheckIconWrapper>
+                    <PageTitle>Page {page.pageNumber}</PageTitle>
+                    <PageSubtitle>{page.subtitle}</PageSubtitle>
+                  </PageCard>
+                ))}
+              </CardsGrid>
+            )}
           </>
+        ) : totalItems === 0 ? (
+          <EmptyState>No synonyms available for the selected pages.</EmptyState>
         ) : (
           <>
             <PhaseBadge>

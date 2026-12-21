@@ -68,3 +68,9 @@ export const SynonymText = styled.h2`
   text-align: center;
   margin: 0;
 `;
+export const EmptyState = styled.p`
+  font-size: 1.1rem;
+  color: rgba(255, 255, 255, 0.7);
+  text-align: center;
+  margin: 2rem 0;
+`;
