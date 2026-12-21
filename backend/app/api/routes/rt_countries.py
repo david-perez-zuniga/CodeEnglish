@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -6,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.models.md_Countries import Country as tbl_Country
 from app.schemas.sch_country import CountryCreate, CountryResponse, CountryUpdate
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -27,9 +31,9 @@ async def create_country(country: CountryCreate,
         await conex.rollback()
         raise HTTPException(status_code=400, detail="Conflicto de datos.")
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error: {ex}")
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=400, detail="Error al registrar")
 
 
@@ -41,8 +45,8 @@ async def get_countries(pages_id: int, conex: AsyncSession = Depends(get_db)):
         result = await conex.execute(stmt)
         country = result.scalars().all()
 
-    except Exception as ex:
-        print(f"Error: {ex}")
+    except Exception:
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas con la petición")
 
     if not country:
@@ -60,8 +64,8 @@ async def update_country(id: int, country: CountryUpdate,
         result = await conex.execute(stmt)
         upt_country = result.scalars().first()
 
-    except Exception as ex:
-        print(f"Error: {ex}")
+    except Exception:
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
 
     if not upt_country:
@@ -78,9 +82,9 @@ async def update_country(id: int, country: CountryUpdate,
 
         return upt_country
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error: {ex}")
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
 
 
@@ -93,8 +97,8 @@ async def delete_country(id: int, conex: AsyncSession = Depends(get_db)):
         result = await conex.execute(stmt)
         del_country = result.scalars().first()
 
-    except Exception as ex:
-        print(f"Error: {ex}")
+    except Exception:
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
 
     if not del_country:
@@ -106,7 +110,7 @@ async def delete_country(id: int, conex: AsyncSession = Depends(get_db)):
 
         return {"mensaje": "Country eliminado correctamente"}
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error: {ex}")
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")

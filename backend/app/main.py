@@ -1,5 +1,11 @@
+import asyncio
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 import app.models  # noqa: F401  # registra todas las tablas en Base.metadata
 from app.api.routes.rt_countries import router as router_Country
@@ -10,8 +16,30 @@ from app.api.routes.rt_synonyms import router as router_Synonym
 from app.api.routes.rt_verbs import router as router_Verb
 from app.api.routes.rt_vocabularies import router as router_Vocabulary
 from app.core.config import settings
+from app.core.database import engine
+from app.core.logging import configure_logging
 
-app = FastAPI(title=settings.app_name)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    configure_logging()
+    try:
+        async with asyncio.timeout(3):
+            async with engine.connect() as conex:
+                await conex.execute(text("SELECT 1"))
+        logger.info("Conexión a la base de datos verificada al arrancar")
+    except Exception:
+        logger.warning("No se pudo verificar la conexión a la base de datos al arrancar", exc_info=True)
+
+    yield
+
+    await engine.dispose()
+    logger.info("Engine de base de datos liberado al cerrar")
+
+
+app = FastAPI(title=settings.app_name, lifespan=lifespan)
 
 origins = [
     settings.url_localhost_frontend,

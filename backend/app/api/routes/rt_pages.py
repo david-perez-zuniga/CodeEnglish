@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -5,6 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.models.md_Pages import Page as tblPage
 from app.schemas.sch_page import PageCreate, PageResponse, PageUpdate
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -21,9 +25,9 @@ async def create_page(page: PageCreate,
         await conex.refresh(page_new)
         return page_new
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error:{ex}")
+        logger.exception("Error al registrar")
         raise HTTPException(status_code=400, detail="Error al registrar")
 
 
@@ -35,8 +39,8 @@ async def get_pages(module_type: str, conex: AsyncSession = Depends(get_db)):
         result = await conex.execute(stmt)
         pages = result.scalars().all()
 
-    except Exception as ex:
-        print(f"Error: {ex}")
+    except Exception:
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas con la petición")
 
     if not pages:
@@ -54,8 +58,8 @@ async def update_page(id: int, page: PageUpdate,
         result = await conex.execute(stmt)
         upt_page = result.scalars().first()
 
-    except Exception as ex:
-        print(f"Error: {ex}")
+    except Exception:
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
 
     if not upt_page:
@@ -72,7 +76,7 @@ async def update_page(id: int, page: PageUpdate,
 
         return upt_page
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error: {ex}")
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")

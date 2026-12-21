@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -6,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.models.md_Vocabulary import Vocabulary as tbl_Vocabulary
 from app.schemas.sch_vocabulary import VocabularyCreate, VocabularyResponse, VocabularyUpdate
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -27,9 +31,9 @@ async def create_vocabulary(vocabulary: VocabularyCreate,
         await conex.rollback()
         raise HTTPException(status_code=400, detail="Conflicto de datos.")
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error: {ex}")
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=400, detail="Error al registrar")
 
 
@@ -41,8 +45,8 @@ async def get_vocabulary(pages_id: int, conex: AsyncSession = Depends(get_db)):
         result = await conex.execute(stmt)
         vocabularies = result.scalars().all()
 
-    except Exception as ex:
-        print(f"Error de base de datos: {ex}")
+    except Exception:
+        logger.exception("Error de base de datos")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
 
     if not vocabularies:
@@ -60,8 +64,8 @@ async def update_vocabulary(id: int, vocabulary: VocabularyUpdate,
         result = await conex.execute(stmt)
         upt_vocabulary = result.scalars().first()
 
-    except Exception as ex:
-        print(f"Error de lectura: {ex}")
+    except Exception:
+        logger.exception("Error de lectura")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
 
     if not upt_vocabulary:
@@ -77,9 +81,9 @@ async def update_vocabulary(id: int, vocabulary: VocabularyUpdate,
         await conex.refresh(upt_vocabulary)
         return upt_vocabulary
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error: {ex}")
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
 
 
@@ -92,8 +96,8 @@ async def delete_vocabulary(id: int, conex: AsyncSession = Depends(get_db)):
         result = await conex.execute(stmt)
         del_vocabulary = result.scalars().first()
 
-    except Exception as ex:
-        print(f"Error al buscar: {ex}")
+    except Exception:
+        logger.exception("Error al buscar")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
 
     if not del_vocabulary:
@@ -105,7 +109,7 @@ async def delete_vocabulary(id: int, conex: AsyncSession = Depends(get_db)):
 
         return {"mensaje": "Vocabulario eliminado correctamente"}
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error: {ex}")
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")

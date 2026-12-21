@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -6,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.models.md_Idioms import Idiom as tbl_Idiom
 from app.schemas.sch_idiom import IdiomCreate, IdiomResponse, IdiomUpdate
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -27,9 +31,9 @@ async def create_idiom(idiom: IdiomCreate,
         await conex.rollback()
         raise HTTPException(status_code=400, detail="Conflicto de datos.")
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error: {ex}")
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=400, detail="Error al registrar")
 
 
@@ -41,8 +45,8 @@ async def get_idiom(pages_id: int, conex: AsyncSession = Depends(get_db)):
         result = await conex.execute(stmt)
         idiom = result.scalars().all()
 
-    except Exception as ex:
-        print(f"Error: {ex}")
+    except Exception:
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas con la petición")
 
     if not idiom:
@@ -60,8 +64,8 @@ async def update_idiom(id: int, idiom: IdiomUpdate,
         result = await conex.execute(stmt)
         upt_idiom = result.scalars().first()
 
-    except Exception as ex:
-        print(f"Error: {ex}")
+    except Exception:
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
 
     if not upt_idiom:
@@ -77,9 +81,9 @@ async def update_idiom(id: int, idiom: IdiomUpdate,
         await conex.refresh(upt_idiom)
         return upt_idiom
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error: {ex}")
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
 
 
@@ -92,9 +96,9 @@ async def delete_idiom(id: int, conex: AsyncSession = Depends(get_db)):
         result = await conex.execute(stmt)
         del_idiom = result.scalars().first()
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error: {ex}")
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
 
     if not del_idiom:
@@ -106,7 +110,7 @@ async def delete_idiom(id: int, conex: AsyncSession = Depends(get_db)):
 
         return {"mensaje": "Idiom eliminado correctamente"}
 
-    except Exception as ex:
+    except Exception:
         await conex.rollback()
-        print(f"Error: {ex}")
+        logger.exception("Error al procesar la petición")
         raise HTTPException(status_code=500, detail="Problemas en la petición")
