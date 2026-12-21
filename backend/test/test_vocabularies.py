@@ -122,3 +122,33 @@ def test_delete_vocabulary_fail(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Vocabulario no encontrado"
+
+
+# Función test de límites de longitud alineados al modelo (word 100 / meaning 255)
+def test_create_vocabulary_long_word_and_meaning(client):
+
+    payload = {
+        "pages_id": 1,
+        "word": "w" * 100,
+        "meaning": "m" * 255
+    }
+
+    response = client.post("/api/rt_vocabularies/create_vocabulary", json=payload)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["word"] == "w" * 100
+    assert data["meaning"] == "m" * 255
+
+    payload_excedido = {
+        "pages_id": 1,
+        "word": "w" * 101,
+        "meaning": "m" * 256
+    }
+    response_excedido = client.post("/api/rt_vocabularies/create_vocabulary", json=payload_excedido)
+
+    assert response_excedido.status_code == 422
+    assert "detail" in response_excedido.json()
+
+    response_verificar = client.get("/api/rt_vocabularies/vocabulary/1")
+    assert len(response_verificar.json()) == 1

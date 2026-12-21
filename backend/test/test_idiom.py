@@ -123,3 +123,34 @@ def test_delete_idiom_fail(client):
     response = client.delete("/api/rt_idioms/delete_idiom/99")
     assert response.status_code == 404
     assert response.json()["detail"] == "Idiom no encontrado"
+
+
+# Función test de límite de longitud de phrase alineado al modelo (100)
+def test_create_idiom_long_phrase(client):
+
+    payload = {
+        "pages_id": 1,
+        "phrase": "p" * 100,
+        "meaning": "Significado largo",
+        "example": "Example with a long phrase"
+    }
+
+    response = client.post("/api/rt_idioms/create_idiom", json=payload)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["phrase"] == "p" * 100
+
+    payload_excedido = {
+        "pages_id": 1,
+        "phrase": "p" * 101,
+        "meaning": "Significado largo",
+        "example": "Example with a long phrase"
+    }
+    response_excedido = client.post("/api/rt_idioms/create_idiom", json=payload_excedido)
+
+    assert response_excedido.status_code == 422
+    assert "detail" in response_excedido.json()
+
+    response_verificar = client.get("/api/rt_idioms/idiom/1")
+    assert len(response_verificar.json()) == 1
