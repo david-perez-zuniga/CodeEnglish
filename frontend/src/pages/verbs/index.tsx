@@ -71,6 +71,8 @@ export const VerbsStudy = () => {
     handleNextVerb,
     setStudyMode,
     pagesData,
+    pagesLoaded,
+    loading,
   } = useVerbsStudy();
 
   return (
@@ -104,22 +106,32 @@ export const VerbsStudy = () => {
             <SelectionTitle>Select your Verb Pages</SelectionTitle>
             <SelectionSubtitle>Choose the pages you want to study today</SelectionSubtitle>
             
-            <CardsGrid>
-              {pagesData.map((page) => (
-                <PageCard
-                  key={page.id}
-                  $selected={selectedPages.includes(page.id)}
-                  onClick={() => togglePageSelection(page.id)}
-                >
-                  <CheckIconWrapper $selected={selectedPages.includes(page.id)}>
-                    {selectedPages.includes(page.id) && <CheckCircle2 size={14} />}
-                  </CheckIconWrapper>
-                  <PageTitle>Page {page.pageNumber}</PageTitle>
-                  <PageSubtitle $isIrregular={page.isIrregular}>{page.subtitle}</PageSubtitle>
-                </PageCard>
-              ))}
-            </CardsGrid>
+            {!pagesLoaded ? (
+              <SelectionSubtitle>Loading pages...</SelectionSubtitle>
+            ) : pagesData.length === 0 ? (
+              <SelectionSubtitle>No verb pages available yet.</SelectionSubtitle>
+            ) : (
+              <CardsGrid>
+                {pagesData.map((page) => (
+                  <PageCard
+                    key={page.id}
+                    $selected={selectedPages.includes(page.id)}
+                    onClick={() => togglePageSelection(page.id)}
+                  >
+                    <CheckIconWrapper $selected={selectedPages.includes(page.id)}>
+                      {selectedPages.includes(page.id) && <CheckCircle2 size={14} />}
+                    </CheckIconWrapper>
+                    <PageTitle>Page {page.pageNumber}</PageTitle>
+                    <PageSubtitle $isIrregular={page.isIrregular}>{page.subtitle}</PageSubtitle>
+                  </PageCard>
+                ))}
+              </CardsGrid>
+            )}
           </>
+        ) : loading ? (
+          <SelectionSubtitle>Loading verbs...</SelectionSubtitle>
+        ) : totalVerbs === 0 || !currentVerb ? (
+          <SelectionSubtitle>No verbs available for the selected pages.</SelectionSubtitle>
         ) : (
           <>
             <PhaseBadge>
