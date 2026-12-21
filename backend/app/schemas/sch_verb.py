@@ -1,5 +1,4 @@
 from pydantic import BaseModel, Field
-from typing import Optional
 
 
 # Esquema para Response
@@ -31,10 +30,10 @@ class VerbCreate(BaseModel):
 
 # Esquema para actualizar
 class VerbUpdate(BaseModel):
-    pages_id: Optional[int] = Field(default=None)
-    base_form: Optional[str] = Field(default=None, max_length=30)
-    meaning: Optional[str] = Field(default=None, max_length=30)
-    present: Optional[str] = Field(default=None, max_length=30)
-    simple_past: Optional[str] = Field(default=None, max_length=30)
-    present_part: Optional[str] = Field(default=None, max_length=30)
-    past_part: Optional[str] = Field(default=None, max_length=30)
+    pages_id: int | None = Field(default=None)
+    base_form: str | None = Field(default=None, max_length=30)
+    meaning: str | None = Field(default=None, max_length=30)
+    present: str | None = Field(default=None, max_length=30)
+    simple_past: str | None = Field(default=None, max_length=30)
+    present_part: str | None = Field(default=None, max_length=30)
+    past_part: str | None = Field(default=None, max_length=30)

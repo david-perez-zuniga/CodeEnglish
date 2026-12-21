@@ -1,5 +1,4 @@
 from pydantic import BaseModel, Field
-from typing import Optional
 
 
 # Creando esquema para reponse
@@ -23,6 +22,6 @@ class SynonymCreate(BaseModel):
 
 # Esquema para actualizar
 class SynonymUpdate(BaseModel):
-    pages_id: Optional[int] = Field(default=None)
-    word: Optional[str] = Field(default=None, max_length=30)
-    synonym: Optional[str] = Field(default=None, max_length=30)
+    pages_id: int | None = Field(default=None)
+    word: str | None = Field(default=None, max_length=30)
+    synonym: str | None = Field(default=None, max_length=30)

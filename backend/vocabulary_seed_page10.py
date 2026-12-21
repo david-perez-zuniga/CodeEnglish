@@ -1,11 +1,8 @@
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload
-from app.core.database import SessionLocal, engine
+
+from app.core.database import SessionLocal
 from app.models.md_Pages import Page
 from app.models.md_Vocabulary import Vocabulary
-from app.models.base import Base
-
 
 vocabulary_data = [
     {"en": "Patient", "es": "Paciente"},

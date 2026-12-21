@@ -1,7 +1,8 @@
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from typing import List, TYPE_CHECKING
-from .base import Base
+from typing import TYPE_CHECKING
 
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .base import Base
 
 # Comprobamos si no hay relaciones redundantes
 if TYPE_CHECKING:
@@ -22,9 +23,9 @@ class Page(Base):
     module_type: Mapped[str] = mapped_column(nullable=False)
     subtitle: Mapped[str] = mapped_column(nullable=False)
 
-    countries: Mapped[List["Country"]] = relationship(back_populates="page", cascade="all, delete-orphan")
-    idioms: Mapped[List["Idiom"]] = relationship(back_populates="page", cascade="all, delete-orphan")
-    sayings: Mapped[List["Saying"]] = relationship(back_populates="page", cascade="all, delete-orphan")
-    synonyms: Mapped[List["Synonym"]] = relationship(back_populates="page", cascade="all, delete-orphan")
-    verbs: Mapped[List["Verb"]] = relationship(back_populates="page", cascade="all, delete-orphan")
-    vocabularies: Mapped[List["Vocabulary"]] = relationship(back_populates="page", cascade="all, delete-orphan")
+    countries: Mapped[list["Country"]] = relationship(back_populates="page", cascade="all, delete-orphan")
+    idioms: Mapped[list["Idiom"]] = relationship(back_populates="page", cascade="all, delete-orphan")
+    sayings: Mapped[list["Saying"]] = relationship(back_populates="page", cascade="all, delete-orphan")
+    synonyms: Mapped[list["Synonym"]] = relationship(back_populates="page", cascade="all, delete-orphan")
+    verbs: Mapped[list["Verb"]] = relationship(back_populates="page", cascade="all, delete-orphan")
+    vocabularies: Mapped[list["Vocabulary"]] = relationship(back_populates="page", cascade="all, delete-orphan")

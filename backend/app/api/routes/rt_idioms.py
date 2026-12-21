@@ -1,13 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from typing import List
-from sqlalchemy.future import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.models.md_Idioms import Idiom as tbl_Idiom
-from app.schemas.sch_idiom import IdiomResponse, IdiomCreate, IdiomUpdate
-
+from app.schemas.sch_idiom import IdiomCreate, IdiomResponse, IdiomUpdate
 
 router = APIRouter()
 
@@ -36,7 +34,7 @@ async def create_idiom(idiom: IdiomCreate,
 
 
 # API para obtener idiom
-@router.get("/idiom/{pages_id}", response_model=List[IdiomResponse])
+@router.get("/idiom/{pages_id}", response_model=list[IdiomResponse])
 async def get_idiom(pages_id: int, conex: AsyncSession = Depends(get_db)):
     try:
         stmt = select(tbl_Idiom).where(tbl_Idiom.pages_id == pages_id)

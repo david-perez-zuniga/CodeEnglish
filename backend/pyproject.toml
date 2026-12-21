@@ -1,0 +1,16 @@
+[project]
+name = "codeenglish-backend"
+version = "0.1.0"
+description = "CodeEnglish API: FastAPI + SQLAlchemy 2.0 async + Pydantic v2"
+requires-python = ">=3.13"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+exclude = ["venv"]
+
+[tool.ruff.lint]
+select = ["UP", "F", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]

@@ -1,15 +1,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import settings
-from app.api.routes.rt_pages import router as router_Page
-from app.api.routes.rt_vocabularies import router as router_Vocabulary
-from app.api.routes.rt_verbs import router as router_Verb
-from app.api.routes.rt_synonyms import router as router_Synonym
-from app.api.routes.rt_sayings import router as router_Saying
-from app.api.routes.rt_idioms import router as router_Idiom
+import app.models  # noqa: F401  # registra todas las tablas en Base.metadata
 from app.api.routes.rt_countries import router as router_Country
-from app.models import *
+from app.api.routes.rt_idioms import router as router_Idiom
+from app.api.routes.rt_pages import router as router_Page
+from app.api.routes.rt_sayings import router as router_Saying
+from app.api.routes.rt_synonyms import router as router_Synonym
+from app.api.routes.rt_verbs import router as router_Verb
+from app.api.routes.rt_vocabularies import router as router_Vocabulary
+from app.core.config import settings
 
 app = FastAPI(title=settings.app_name)
 

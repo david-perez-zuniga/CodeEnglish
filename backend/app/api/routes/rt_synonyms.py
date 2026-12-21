@@ -1,13 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.future import select
-from typing import List
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.models.md_Synonyms import Synonym as tbl_Synonym
-from app.schemas.sch_synonym import SynonymResponse, SynonymCreate, SynonymUpdate
-
+from app.schemas.sch_synonym import SynonymCreate, SynonymResponse, SynonymUpdate
 
 router = APIRouter()
 
@@ -36,7 +34,7 @@ async def create_synonym(synonym: SynonymCreate,
 
 
 # API para obtener synonym
-@router.get("/synonyms/{pages_id}", response_model=List[SynonymResponse])
+@router.get("/synonyms/{pages_id}", response_model=list[SynonymResponse])
 async def get_synonym(pages_id: int, conex: AsyncSession = Depends(get_db)):
     try:
         stmt = select(tbl_Synonym).where(tbl_Synonym.pages_id == pages_id)

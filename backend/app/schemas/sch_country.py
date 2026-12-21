@@ -1,5 +1,4 @@
 from pydantic import BaseModel, Field
-from typing import Optional
 
 
 # Esquema para response
@@ -25,7 +24,7 @@ class CountryCreate(BaseModel):
 
 # Esquema para actualizar
 class CountryUpdate(BaseModel):
-    pages_id: Optional[int] = Field(default=None)
-    country: Optional[str] = Field(default=None, max_length=30)
-    adjective: Optional[str] = Field(default=None, max_length=30)
-    person: Optional[str] = Field(default=None, max_length=30)
+    pages_id: int | None = Field(default=None)
+    country: str | None = Field(default=None, max_length=30)
+    adjective: str | None = Field(default=None, max_length=30)
+    person: str | None = Field(default=None, max_length=30)

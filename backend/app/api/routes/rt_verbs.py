@@ -1,13 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from typing import List
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.models.md_Verbs import Verb as tbl_Verb
-from app.schemas.sch_verb import VerbResponse, VerbCreate, VerbUpdate
-from sqlalchemy.future import select
-
+from app.schemas.sch_verb import VerbCreate, VerbResponse, VerbUpdate
 
 router = APIRouter()
 
@@ -36,7 +34,7 @@ async def create_verb(verb: VerbCreate,
 
 
 # API para obtener verbos
-@router.get("/verbs/{page_id}", response_model=List[VerbResponse])
+@router.get("/verbs/{page_id}", response_model=list[VerbResponse])
 async def get_verb(page_id: int, conex: AsyncSession = Depends(get_db)):
     try:
         stmt = select(tbl_Verb).where(tbl_Verb.pages_id == page_id)

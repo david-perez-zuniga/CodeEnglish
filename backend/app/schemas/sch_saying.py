@@ -1,5 +1,4 @@
 from pydantic import BaseModel, Field
-from typing import Optional
 
 
 # Esquema para reponse
@@ -25,7 +24,7 @@ class SayingCreate(BaseModel):
 
 # Esquema para actualizar
 class SayingUpdate(BaseModel):
-    pages_id: Optional[int] = Field(default=None)
-    saying: Optional[str] = Field(default=None, max_length=45)
-    meaning: Optional[str] = Field(default=None, max_length=255)
-    example: Optional[str] = Field(default=None, max_length=255)
+    pages_id: int | None = Field(default=None)
+    saying: str | None = Field(default=None, max_length=45)
+    meaning: str | None = Field(default=None, max_length=255)
+    example: str | None = Field(default=None, max_length=255)

@@ -1,5 +1,4 @@
 from pydantic import BaseModel, Field
-from typing import Optional
 
 
 # Esquema para response
@@ -25,7 +24,7 @@ class IdiomCreate(BaseModel):
 
 # Esquema para actualizar
 class IdiomUpdate(BaseModel):
-    pages_id: Optional[int] = Field(default=None)
-    phrase: Optional[str] = Field(default=None, max_length=30)
-    meaning: Optional[str] = Field(default=None, max_length=255)
-    example: Optional[str] = Field(default=None, max_length=255)
+    pages_id: int | None = Field(default=None)
+    phrase: str | None = Field(default=None, max_length=30)
+    meaning: str | None = Field(default=None, max_length=255)
+    example: str | None = Field(default=None, max_length=255)

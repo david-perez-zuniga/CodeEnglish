@@ -6,16 +6,9 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
-
+from app import models  # noqa: F401  # registra todas las tablas en Base.metadata
 from app.core.config import settings
 from app.models.base import Base
-from app.models.md_Pages import Page
-from app.models.md_Countries import Country
-from app.models.md_Idioms import Idiom
-from app.models.md_Sayings import Saying
-from app.models.md_Synonyms import Synonym
-from app.models.md_Verbs import Verb
-from app.models.md_Vocabulary import Vocabulary
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

@@ -1,13 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from typing import List
-from sqlalchemy.future import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.models.md_Countries import Country as tbl_Country
 from app.schemas.sch_country import CountryCreate, CountryResponse, CountryUpdate
-
 
 router = APIRouter()
 
@@ -36,7 +34,7 @@ async def create_country(country: CountryCreate,
 
 
 # API para obtener country
-@router.get("/country/{pages_id}", response_model=List[CountryResponse])
+@router.get("/country/{pages_id}", response_model=list[CountryResponse])
 async def get_countries(pages_id: int, conex: AsyncSession = Depends(get_db)):
     try:
         stmt = select(tbl_Country).where(tbl_Country.pages_id == pages_id)

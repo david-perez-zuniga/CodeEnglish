@@ -1,5 +1,4 @@
 from pydantic import BaseModel
-from typing import Optional
 
 
 # Esquema de respuesta
@@ -23,9 +22,9 @@ class PageCreate(BaseModel):
 
 # Esquema para actualizar
 class PageUpdate(BaseModel):
-    page_number: Optional[int] = None
-    module_type: Optional[str] = None
-    subtitle: Optional[str] = None
+    page_number: int | None = None
+    module_type: str | None = None
+    subtitle: str | None = None
 
     model_config = {
        "from_attributes": True

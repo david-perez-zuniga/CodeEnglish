@@ -1,11 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
-from typing import List
 
 from app.core.database import get_db
 from app.models.md_Pages import Page as tblPage
-from app.schemas.sch_page import PageResponse, PageCreate, PageUpdate
+from app.schemas.sch_page import PageCreate, PageResponse, PageUpdate
 
 router = APIRouter()
 
@@ -29,7 +28,7 @@ async def create_page(page: PageCreate,
 
 
 # API para obtener páginas
-@router.get("/pages/{module_type}", response_model=List[PageResponse])
+@router.get("/pages/{module_type}", response_model=list[PageResponse])
 async def get_pages(module_type: str, conex: AsyncSession = Depends(get_db)):
     try:
         stmt = select(tblPage).where(tblPage.module_type == module_type)

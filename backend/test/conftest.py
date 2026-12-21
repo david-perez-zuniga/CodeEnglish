@@ -1,12 +1,12 @@
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
-
-from app.main import app
-from app.core.database import get_db, Base
 from app.core.config import settings
+from app.core.database import get_db
+from app.main import app
+from app.models.base import Base
 
 # URL de base de datos
 SQLALCHEMY_DATABASE_URL = settings.database_ram_url

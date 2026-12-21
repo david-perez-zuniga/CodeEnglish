@@ -1,5 +1,4 @@
 from pydantic import BaseModel, Field
-from typing import Optional
 
 
 # Esquema de respuesta
@@ -23,6 +22,6 @@ class VocabularyCreate(BaseModel):
 
 # Esquema para actualizar
 class VocabularyUpdate(BaseModel):
-    pages_id: Optional[int] = Field(default=None)
-    word: Optional[str] = Field(default=None, max_length=30)
-    meaning: Optional[str] = Field(default=None, max_length=35)
+    pages_id: int | None = Field(default=None)
+    word: str | None = Field(default=None, max_length=30)
+    meaning: str | None = Field(default=None, max_length=35)
