@@ -15,7 +15,7 @@ router = APIRouter()
 
 
 # API para crear un Saying
-@router.post("/create_saying", response_model=SayingResponse)
+@router.post("/create_saying", response_model=SayingResponse, status_code=201)
 async def create_saying(saying: SayingCreate,
                         conex: AsyncSession = Depends(get_db)):
     try:
@@ -29,12 +29,12 @@ async def create_saying(saying: SayingCreate,
 
     except IntegrityError:
         await conex.rollback()
-        raise HTTPException(status_code=400, detail="Conflicto de datos.")
+        raise HTTPException(status_code=400, detail="Conflicto de datos.") from None
 
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=400, detail="Error al registrar")
+        raise HTTPException(status_code=400, detail="Error al registrar") from None
 
 
 # API para obtener saying
@@ -47,16 +47,16 @@ async def get_saying(pages_id: int, conex: AsyncSession = Depends(get_db)):
 
     except Exception:
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas con la petición")
+        raise HTTPException(status_code=500, detail="Problemas con la petición") from None
 
     if not saying:
-        raise HTTPException(status_code=404, detail="Saying no encontrados")
+        raise HTTPException(status_code=404, detail="Saying no encontrados") from None
 
     return saying
 
 
 # API para actualizar saying
-@router.patch("/update_saying/{id}")
+@router.patch("/update_saying/{id}", response_model=SayingResponse)
 async def update_saying(id: int, saying: SayingUpdate,
                         conex: AsyncSession = Depends(get_db)):
     try:
@@ -66,10 +66,10 @@ async def update_saying(id: int, saying: SayingUpdate,
 
     except Exception:
         logger.exception("Error de lectura")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
     if not upt_saying:
-        raise HTTPException(status_code=404, detail="Saying no encontrado")
+        raise HTTPException(status_code=404, detail="Saying no encontrado") from None
 
     try:
         upt_data = saying.model_dump(exclude_unset=True)
@@ -85,11 +85,11 @@ async def update_saying(id: int, saying: SayingUpdate,
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
 
 # API para eliminar saying
-@router.delete("/delete_saying/{id}")
+@router.delete("/delete_saying/{id}", status_code=204)
 async def delete_saying(id: int, conex: AsyncSession = Depends(get_db)):
 
     try:
@@ -99,18 +99,18 @@ async def delete_saying(id: int, conex: AsyncSession = Depends(get_db)):
 
     except Exception:
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
     if not del_saying:
-        raise HTTPException(status_code=404, detail="Saying no encontrado")
+        raise HTTPException(status_code=404, detail="Saying no encontrado") from None
 
     try:
         await conex.delete(del_saying)
         await conex.commit()
 
-        return {"mensaje": "Saying eliminado correctamente"}
+        return None
 
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None

@@ -15,7 +15,7 @@ router = APIRouter()
 
 
 # API para crear una palabra de un vocabulario
-@router.post("/create_vocabulary", response_model=VocabularyResponse)
+@router.post("/create_vocabulary", response_model=VocabularyResponse, status_code=201)
 async def create_vocabulary(vocabulary: VocabularyCreate,
                             conex: AsyncSession = Depends(get_db)):
     try:
@@ -29,12 +29,12 @@ async def create_vocabulary(vocabulary: VocabularyCreate,
 
     except IntegrityError:
         await conex.rollback()
-        raise HTTPException(status_code=400, detail="Conflicto de datos.")
+        raise HTTPException(status_code=400, detail="Conflicto de datos.") from None
 
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=400, detail="Error al registrar")
+        raise HTTPException(status_code=400, detail="Error al registrar") from None
 
 
 # API para obtener vocabularios
@@ -47,16 +47,16 @@ async def get_vocabulary(pages_id: int, conex: AsyncSession = Depends(get_db)):
 
     except Exception:
         logger.exception("Error de base de datos")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
     if not vocabularies:
-        raise HTTPException(status_code=404, detail="Vocabulario no encontrado")
+        raise HTTPException(status_code=404, detail="Vocabulario no encontrado") from None
 
     return vocabularies
 
 
 # API para actualizar vocabulario
-@router.patch("/update_vocabulary/{id}")
+@router.patch("/update_vocabulary/{id}", response_model=VocabularyResponse)
 async def update_vocabulary(id: int, vocabulary: VocabularyUpdate,
                             conex: AsyncSession = Depends(get_db)):
     try:
@@ -66,10 +66,10 @@ async def update_vocabulary(id: int, vocabulary: VocabularyUpdate,
 
     except Exception:
         logger.exception("Error de lectura")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
     if not upt_vocabulary:
-        raise HTTPException(status_code=404, detail="Vocabulario no encontrado")
+        raise HTTPException(status_code=404, detail="Vocabulario no encontrado") from None
 
     try:
         upt_data = vocabulary.model_dump(exclude_unset=True)
@@ -84,11 +84,11 @@ async def update_vocabulary(id: int, vocabulary: VocabularyUpdate,
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
 
 # API para eliminar vocabulario
-@router.delete("/delete_vocabulary/{id}")
+@router.delete("/delete_vocabulary/{id}", status_code=204)
 async def delete_vocabulary(id: int, conex: AsyncSession = Depends(get_db)):
 
     try:
@@ -98,18 +98,18 @@ async def delete_vocabulary(id: int, conex: AsyncSession = Depends(get_db)):
 
     except Exception:
         logger.exception("Error al buscar")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
     if not del_vocabulary:
-        raise HTTPException(status_code=404, detail="Vocabulario no encontrado")
+        raise HTTPException(status_code=404, detail="Vocabulario no encontrado") from None
 
     try:
         await conex.delete(del_vocabulary)
         await conex.commit()
 
-        return {"mensaje": "Vocabulario eliminado correctamente"}
+        return None
 
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None

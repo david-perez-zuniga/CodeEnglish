@@ -8,7 +8,7 @@ def test_create_synonym_succes(client):
 
     response = client.post("/api/rt_synonyms/create_synonym", json=payload)
 
-    assert response.status_code == 200
+    assert response.status_code == 201
 
     data = response.json()
     assert data["word"] == "Test"
@@ -104,8 +104,8 @@ def test_delete_synonym_succes(client):
     id_created = response_post.json()["id"]
 
     response_delete = client.delete(f"/api/rt_synonyms/delete_synonym/{id_created}")
-    assert response_delete.status_code == 200
-    assert response_delete.json()["mensaje"] == "Synonym eliminado correctamente"
+    assert response_delete.status_code == 204
+    assert response_delete.content == b""
 
     response_review = client.get("/api/rt_synonyms/synonyms/1")
     assert response_review.status_code == 404

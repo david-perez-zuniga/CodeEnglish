@@ -12,7 +12,7 @@ def test_create_verb(client):
 
     response = client.post("/api/rt_verbs/create_verb", json=payload)
 
-    assert response.status_code == 200
+    assert response.status_code == 201
 
     data = response.json()
     assert data["base_form"] == "Buy"
@@ -122,8 +122,8 @@ def test_delete_verb_succes(client):
 
     response_delete = client.delete(f"/api/rt_verbs/delete_verb/{id_created}")
 
-    assert response_delete.status_code == 200
-    assert response_delete.json()["mensaje"] == "Verbo eliminado correctamente"
+    assert response_delete.status_code == 204
+    assert response_delete.content == b""
 
     response_review = client.get("/api/rt_verbs/verbs/1")
     assert response_review.status_code == 404

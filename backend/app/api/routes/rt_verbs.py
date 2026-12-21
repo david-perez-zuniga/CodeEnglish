@@ -15,7 +15,7 @@ router = APIRouter()
 
 
 # API para crear un verbo
-@router.post("/create_verb", response_model=VerbResponse)
+@router.post("/create_verb", response_model=VerbResponse, status_code=201)
 async def create_verb(verb: VerbCreate,
                       conex: AsyncSession = Depends(get_db)):
     try:
@@ -29,12 +29,12 @@ async def create_verb(verb: VerbCreate,
 
     except IntegrityError:
         await conex.rollback()
-        raise HTTPException(status_code=400, detail="Conflicto de datos.")
+        raise HTTPException(status_code=400, detail="Conflicto de datos.") from None
 
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=400, detail="Error al registrar")
+        raise HTTPException(status_code=400, detail="Error al registrar") from None
 
 
 # API para obtener verbos
@@ -47,16 +47,16 @@ async def get_verb(page_id: int, conex: AsyncSession = Depends(get_db)):
 
     except Exception:
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Error en la petición")
+        raise HTTPException(status_code=500, detail="Error en la petición") from None
 
     if not verbs:
-        raise HTTPException(status_code=404, detail="Verbos no encontrados")
+        raise HTTPException(status_code=404, detail="Verbos no encontrados") from None
 
     return verbs
 
 
 # API para actualizar verbo
-@router.patch("/update_verb/{id}")
+@router.patch("/update_verb/{id}", response_model=VerbResponse)
 async def update_verb(id: int, verb: VerbUpdate,
                       conex: AsyncSession = Depends(get_db)):
     try:
@@ -66,10 +66,10 @@ async def update_verb(id: int, verb: VerbUpdate,
 
     except Exception:
         logger.exception("Error de lectura")
-        raise HTTPException(status_code=500, detail="Problemas con la petición")
+        raise HTTPException(status_code=500, detail="Problemas con la petición") from None
 
     if not upt_verb:
-        raise HTTPException(status_code=404, detail="Verbo no encontrado")
+        raise HTTPException(status_code=404, detail="Verbo no encontrado") from None
 
     try:
         upt_data = verb.model_dump(exclude_unset=True)
@@ -85,11 +85,11 @@ async def update_verb(id: int, verb: VerbUpdate,
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
 
 # API para eliminar verbo
-@router.delete("/delete_verb/{id}")
+@router.delete("/delete_verb/{id}", status_code=204)
 async def delete_verb(id: int, conex: AsyncSession = Depends(get_db)):
 
     try:
@@ -99,18 +99,18 @@ async def delete_verb(id: int, conex: AsyncSession = Depends(get_db)):
 
     except Exception:
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
     if not del_verb:
-        raise HTTPException(status_code=404, detail="Verbo no encontrado")
+        raise HTTPException(status_code=404, detail="Verbo no encontrado") from None
 
     try:
         await conex.delete(del_verb)
         await conex.commit()
 
-        return {"mensaje": "Verbo eliminado correctamente"}
+        return None
 
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None

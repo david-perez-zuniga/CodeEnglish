@@ -9,7 +9,7 @@ def test_create_country_succes(client):
 
     response = client.post("/api/rt_countries/create_country", json=payload)
 
-    assert response.status_code == 200
+    assert response.status_code == 201
 
     data = response.json()
     assert data["country"] == "France"
@@ -99,8 +99,8 @@ def test_delete_country_succes(client):
 
     response_delete = client.delete(f"/api/rt_countries/delete_country/{id_creado}")
 
-    assert response_delete.status_code == 200
-    assert response_delete.json()["mensaje"] == "Country eliminado correctamente"
+    assert response_delete.status_code == 204
+    assert response_delete.content == b""
 
     response_verificar = client.get("/api/rt_countries/country/1")
     assert response_verificar.status_code == 404

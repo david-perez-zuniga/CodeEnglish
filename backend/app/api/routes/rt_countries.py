@@ -15,7 +15,7 @@ router = APIRouter()
 
 
 # API para crear una palabra de un country
-@router.post("/create_country", response_model=CountryResponse)
+@router.post("/create_country", response_model=CountryResponse, status_code=201)
 async def create_country(country: CountryCreate,
                          conex: AsyncSession = Depends(get_db)):
     try:
@@ -29,12 +29,12 @@ async def create_country(country: CountryCreate,
 
     except IntegrityError:
         await conex.rollback()
-        raise HTTPException(status_code=400, detail="Conflicto de datos.")
+        raise HTTPException(status_code=400, detail="Conflicto de datos.") from None
 
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=400, detail="Error al registrar")
+        raise HTTPException(status_code=400, detail="Error al registrar") from None
 
 
 # API para obtener country
@@ -47,16 +47,16 @@ async def get_countries(pages_id: int, conex: AsyncSession = Depends(get_db)):
 
     except Exception:
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas con la petición")
+        raise HTTPException(status_code=500, detail="Problemas con la petición") from None
 
     if not country:
-        raise HTTPException(status_code=404, detail="Country no encontrado")
+        raise HTTPException(status_code=404, detail="Country no encontrado") from None
 
     return country
 
 
 # API para actualizar country
-@router.patch("/update_country/{id}")
+@router.patch("/update_country/{id}", response_model=CountryResponse)
 async def update_country(id: int, country: CountryUpdate,
                          conex: AsyncSession = Depends(get_db)):
     try:
@@ -66,10 +66,10 @@ async def update_country(id: int, country: CountryUpdate,
 
     except Exception:
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
     if not upt_country:
-        raise HTTPException(status_code=404, detail="Country no encontrado")
+        raise HTTPException(status_code=404, detail="Country no encontrado") from None
 
     try:
         upt_data = country.model_dump(exclude_unset=True)
@@ -85,11 +85,11 @@ async def update_country(id: int, country: CountryUpdate,
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
 
 # API para eliminar country
-@router.delete("/delete_country/{id}")
+@router.delete("/delete_country/{id}", status_code=204)
 async def delete_country(id: int, conex: AsyncSession = Depends(get_db)):
 
     try:
@@ -99,18 +99,18 @@ async def delete_country(id: int, conex: AsyncSession = Depends(get_db)):
 
     except Exception:
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
     if not del_country:
-        raise HTTPException(status_code=404, detail="Country no encontrado")
+        raise HTTPException(status_code=404, detail="Country no encontrado") from None
 
     try:
         await conex.delete(del_country)
         await conex.commit()
 
-        return {"mensaje": "Country eliminado correctamente"}
+        return None
 
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None

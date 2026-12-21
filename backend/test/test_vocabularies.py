@@ -9,7 +9,7 @@ def test_create_vocabulary_succes(client):
 
     response = client.post("/api/rt_vocabularies/create_vocabulary", json=payload)
 
-    assert response.status_code == 200
+    assert response.status_code == 201
 
     data = response.json()
     assert data["word"] == "Deployment"
@@ -108,8 +108,8 @@ def test_delete_vocabulary_success(client):
 
     response_delete = client.delete(f"/api/rt_vocabularies/delete_vocabulary/{id_creado}")
 
-    assert response_delete.status_code == 200
-    assert response_delete.json()["mensaje"] == "Vocabulario eliminado correctamente"
+    assert response_delete.status_code == 204
+    assert response_delete.content == b""
 
     response_verificar = client.get("/api/rt_vocabularies/vocabulary/1")
     assert response_verificar.status_code == 404
@@ -135,7 +135,7 @@ def test_create_vocabulary_long_word_and_meaning(client):
 
     response = client.post("/api/rt_vocabularies/create_vocabulary", json=payload)
 
-    assert response.status_code == 200
+    assert response.status_code == 201
     data = response.json()
     assert data["word"] == "w" * 100
     assert data["meaning"] == "m" * 255

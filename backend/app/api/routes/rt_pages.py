@@ -14,7 +14,7 @@ router = APIRouter()
 
 
 # API para crear página
-@router.post("/create_page", response_model=PageResponse)
+@router.post("/create_page", response_model=PageResponse, status_code=201)
 async def create_page(page: PageCreate,
                       conex: AsyncSession = Depends(get_db)):
     try:
@@ -28,7 +28,7 @@ async def create_page(page: PageCreate,
     except Exception:
         await conex.rollback()
         logger.exception("Error al registrar")
-        raise HTTPException(status_code=400, detail="Error al registrar")
+        raise HTTPException(status_code=400, detail="Error al registrar") from None
 
 
 # API para obtener páginas
@@ -41,16 +41,16 @@ async def get_pages(module_type: str, conex: AsyncSession = Depends(get_db)):
 
     except Exception:
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas con la petición")
+        raise HTTPException(status_code=500, detail="Problemas con la petición") from None
 
     if not pages:
-        raise HTTPException(status_code=404, detail="Páginas no encontradas")
+        raise HTTPException(status_code=404, detail="Páginas no encontradas") from None
 
     return pages
 
 
 # API para actualizar página
-@router.patch("/update_page/{id}")
+@router.patch("/update_page/{id}", response_model=PageResponse)
 async def update_page(id: int, page: PageUpdate,
                       conex: AsyncSession = Depends(get_db)):
     try:
@@ -60,10 +60,10 @@ async def update_page(id: int, page: PageUpdate,
 
     except Exception:
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
     if not upt_page:
-        raise HTTPException(status_code=404, detail="Página no encontrada")
+        raise HTTPException(status_code=404, detail="Página no encontrada") from None
 
     try:
         upt_data = page.model_dump(exclude_unset=True)
@@ -79,4 +79,4 @@ async def update_page(id: int, page: PageUpdate,
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None

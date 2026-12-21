@@ -3,8 +3,9 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 import app.models  # noqa: F401  # registra todas las tablas en Base.metadata
@@ -62,6 +63,12 @@ app.include_router(router_Synonym, prefix="/api/rt_synonyms", tags=["synonyms"])
 app.include_router(router_Saying, prefix="/api/rt_sayings", tags=["sayings"])
 app.include_router(router_Idiom, prefix="/api/rt_idioms", tags=["idioms"])
 app.include_router(router_Country, prefix="/api/rt_countries", tags=["countries"])
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Error no controlado en %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Error interno del servidor"})
 
 
 @app.get("/")

@@ -8,7 +8,7 @@ def test_create_saying_success(client):
     }
 
     response = client.post("/api/rt_sayings/create_saying", json=payload)
-    assert response.status_code == 200
+    assert response.status_code == 201
 
     data = response.json()
     assert data["saying"] == "On the tip of the tongue"
@@ -101,8 +101,8 @@ def test_delete_saying_succes(client):
 
     response_delete = client.delete(f"/api/rt_sayings/delete_saying/{id_creado}")
 
-    assert response_delete.status_code == 200
-    assert response_delete.json()["mensaje"] == "Saying eliminado correctamente"
+    assert response_delete.status_code == 204
+    assert response_delete.content == b""
 
     response_verificar = client.get("/api/rt_sayings/saying/1")
     assert response_verificar.status_code == 404

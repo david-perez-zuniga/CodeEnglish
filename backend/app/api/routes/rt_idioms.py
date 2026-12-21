@@ -15,7 +15,7 @@ router = APIRouter()
 
 
 # API para crear una palabra de un Idiom
-@router.post("/create_idiom", response_model=IdiomResponse)
+@router.post("/create_idiom", response_model=IdiomResponse, status_code=201)
 async def create_idiom(idiom: IdiomCreate,
                        conex: AsyncSession = Depends(get_db)):
     try:
@@ -29,12 +29,12 @@ async def create_idiom(idiom: IdiomCreate,
 
     except IntegrityError:
         await conex.rollback()
-        raise HTTPException(status_code=400, detail="Conflicto de datos.")
+        raise HTTPException(status_code=400, detail="Conflicto de datos.") from None
 
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=400, detail="Error al registrar")
+        raise HTTPException(status_code=400, detail="Error al registrar") from None
 
 
 # API para obtener idiom
@@ -47,16 +47,16 @@ async def get_idiom(pages_id: int, conex: AsyncSession = Depends(get_db)):
 
     except Exception:
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas con la petición")
+        raise HTTPException(status_code=500, detail="Problemas con la petición") from None
 
     if not idiom:
-        raise HTTPException(status_code=404, detail="Idiom no encontrado")
+        raise HTTPException(status_code=404, detail="Idiom no encontrado") from None
 
     return idiom
 
 
 # API para actualizar idiom
-@router.patch("/update_idiom/{id}")
+@router.patch("/update_idiom/{id}", response_model=IdiomResponse)
 async def update_idiom(id: int, idiom: IdiomUpdate,
                        conex: AsyncSession = Depends(get_db)):
     try:
@@ -66,10 +66,10 @@ async def update_idiom(id: int, idiom: IdiomUpdate,
 
     except Exception:
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
     if not upt_idiom:
-        raise HTTPException(status_code=404, detail="Idiom no encontrado")
+        raise HTTPException(status_code=404, detail="Idiom no encontrado") from None
 
     try:
         upt_data = idiom.model_dump(exclude_unset=True)
@@ -84,11 +84,11 @@ async def update_idiom(id: int, idiom: IdiomUpdate,
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
 
 # API para eliminar idiom
-@router.delete("/delete_idiom/{id}")
+@router.delete("/delete_idiom/{id}", status_code=204)
 async def delete_idiom(id: int, conex: AsyncSession = Depends(get_db)):
 
     try:
@@ -99,18 +99,18 @@ async def delete_idiom(id: int, conex: AsyncSession = Depends(get_db)):
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None
 
     if not del_idiom:
-        raise HTTPException(status_code=404, detail="Idiom no encontrado")
+        raise HTTPException(status_code=404, detail="Idiom no encontrado") from None
 
     try:
         await conex.delete(del_idiom)
         await conex.commit()
 
-        return {"mensaje": "Idiom eliminado correctamente"}
+        return None
 
     except Exception:
         await conex.rollback()
         logger.exception("Error al procesar la petición")
-        raise HTTPException(status_code=500, detail="Problemas en la petición")
+        raise HTTPException(status_code=500, detail="Problemas en la petición") from None

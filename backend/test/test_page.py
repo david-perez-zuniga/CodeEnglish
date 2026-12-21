@@ -8,7 +8,7 @@ def test_create_page_succes(client):
 
     response = client.post("/api/rt_pages/create_page", json=payload)
 
-    assert response.status_code == 200
+    assert response.status_code == 201
 
     data = response.json()
     assert data["page_number"] == 1

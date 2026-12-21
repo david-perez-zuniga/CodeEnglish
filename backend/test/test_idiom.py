@@ -10,7 +10,7 @@ def test_create_idiom_succes(client):
 
     response = client.post("/api/rt_idioms/create_idiom", json=payload)
 
-    assert response.status_code == 200
+    assert response.status_code == 201
 
     data = response.json()
     assert data["phrase"] == "(To) Know by sight"
@@ -112,8 +112,8 @@ def test_delete_idiom_success(client):
 
     delete = client.delete(f"/api/rt_idioms/delete_idiom/{id_created}")
 
-    assert delete.status_code == 200
-    assert delete.json()["mensaje"] == "Idiom eliminado correctamente"
+    assert delete.status_code == 204
+    assert delete.content == b""
     review = client.get("/router/rt_idioms/idiom/1")
     assert review.status_code == 404
 
@@ -137,7 +137,7 @@ def test_create_idiom_long_phrase(client):
 
     response = client.post("/api/rt_idioms/create_idiom", json=payload)
 
-    assert response.status_code == 200
+    assert response.status_code == 201
     data = response.json()
     assert data["phrase"] == "p" * 100
 
