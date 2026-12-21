@@ -10,4 +10,16 @@ export const API = {
   idioms: {
     byPage: (id: number) => `${BASE}/api/rt_idioms/idiom/${id}`,
   },
+  verbs: {
+    byPage: (id: number) => `${BASE}/api/rt_verbs/verbs/${id}`,
+  },
+  synonyms: {
+    byPage: (id: number) => `${BASE}/api/rt_synonyms/synonyms/${id}`,
+  },
+  sayings: {
+    byPage: (id: number) => `${BASE}/api/rt_sayings/saying/${id}`,
+  },
+  countries: {
+    byPage: (id: number) => `${BASE}/api/rt_countries/country/${id}`,
+  },
 };
