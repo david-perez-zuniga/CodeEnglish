@@ -31,9 +31,9 @@ class VerbCreate(BaseModel):
 # Esquema para actualizar
 class VerbUpdate(BaseModel):
     pages_id: int | None = Field(default=None)
-    base_form: str | None = Field(default=None, max_length=30)
-    meaning: str | None = Field(default=None, max_length=30)
-    present: str | None = Field(default=None, max_length=30)
-    simple_past: str | None = Field(default=None, max_length=30)
-    present_part: str | None = Field(default=None, max_length=30)
-    past_part: str | None = Field(default=None, max_length=30)
+    base_form: str | None = Field(default=None, max_length=25)
+    meaning: str | None = Field(default=None, max_length=25)
+    present: str | None = Field(default=None, max_length=25)
+    simple_past: str | None = Field(default=None, max_length=25)
+    present_part: str | None = Field(default=None, max_length=25)
+    past_part: str | None = Field(default=None, max_length=25)

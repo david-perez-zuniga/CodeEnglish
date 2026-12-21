@@ -135,3 +135,31 @@ def test_delete_verb_fail(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Verbo no encontrado"
+
+
+# Función test del límite de longitud de VerbUpdate alineado al modelo (25)
+def test_update_verb_length_limit(client):
+
+    payload_crear = {
+        "pages_id": 1,
+        "base_form": "Buy",
+        "meaning": "Comprar",
+        "present": "Buys",
+        "simple_past": "Bought",
+        "present_part": "Buying",
+        "past_part": "Bought"
+    }
+    response_post = client.post("/api/rt_verbs/create_verb", json=payload_crear)
+    id_creado = response_post.json()["id"]
+
+    payload_excedido = {"base_form": "b" * 26}
+    response_excedido = client.patch(f"/api/rt_verbs/update_verb/{id_creado}", json=payload_excedido)
+
+    assert response_excedido.status_code == 422
+    assert "detail" in response_excedido.json()
+
+    payload_valido = {"base_form": "b" * 25}
+    response_valido = client.patch(f"/api/rt_verbs/update_verb/{id_creado}", json=payload_valido)
+
+    assert response_valido.status_code == 200
+    assert response_valido.json()["base_form"] == "b" * 25
