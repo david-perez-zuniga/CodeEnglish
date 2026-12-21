@@ -1,44 +1,98 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { ViewState, StudyMode } from './types';
-import { pagesData } from './constants';
+import type {
+  ViewState,
+  StudyMode,
+  SayingPage,
+  SayingData,
+  PageApiItem,
+  SayingApiItem,
+} from './types';
+import { API } from '../../utils/api';
 
 export const useSayingsStudy = () => {
   const navigate = useNavigate();
   const [view, setView] = useState<ViewState>('selection');
-  const [selectedPages, setSelectedPages] = useState<string[]>([]);
+  const [pagesData, setPagesData] = useState<SayingPage[]>([]);
+  const [allSayings, setAllSayings] = useState<SayingData[]>([]);
+  const [selectedPages, setSelectedPages] = useState<number[]>([]);
   const [studyMode, setStudyMode] = useState<StudyMode>('flashcards');
   const [revealed, setRevealed] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [loadingPages, setLoadingPages] = useState(true);
+  const [loadingItems, setLoadingItems] = useState(false);
 
-  const allItems = pagesData
-    .filter(p => selectedPages.includes(p.id))
-    .flatMap(p => p.sayings);
-  
-  const currentItem = allItems[currentIndex];
-  const totalItems = allItems.length;
+  useEffect(() => {
+    const fetchPages = async () => {
+      try {
+        const response = await fetch(API.pages.byModule('sayings'));
+        if (response.ok) {
+          const data: PageApiItem[] = await response.json();
+          const mapped: SayingPage[] = data
+            .map((page) => ({
+              id: page.id,
+              pageNumber: page.page_number,
+              subtitle: page.subtitle,
+            }))
+            .sort((a, b) => a.pageNumber - b.pageNumber);
+          setPagesData(mapped);
+        }
+      } catch (error) {
+        console.error('Error fetching saying pages:', error);
+      } finally {
+        setLoadingPages(false);
+      }
+    };
+    fetchPages();
+  }, []);
+
+  const currentItem = allSayings[currentIndex];
+  const totalItems = allSayings.length;
 
   const handleBack = () => {
     if (view === 'study') {
       setView('selection');
       setRevealed(false);
       setCurrentIndex(0);
+      setAllSayings([]);
     } else {
       navigate('/dashboard');
     }
   };
 
-  const togglePageSelection = (pageId: string) => {
-    setSelectedPages(prev => 
+  const togglePageSelection = (pageId: number) => {
+    setSelectedPages(prev =>
       prev.includes(pageId) ? prev.filter(id => id !== pageId) : [...prev, pageId]
     );
   };
 
-  const handleStartStudy = () => {
-    if (selectedPages.length > 0) {
+  const handleStartStudy = async () => {
+    if (selectedPages.length === 0) return;
+
+    setLoadingItems(true);
+    try {
+      const sayings: SayingData[] = [];
+      for (const pageId of selectedPages) {
+        const response = await fetch(API.sayings.byPage(pageId));
+        if (response.ok) {
+          const data: SayingApiItem[] = await response.json();
+          sayings.push(
+            ...data.map((item) => ({
+              saying: item.saying,
+              meaning: item.meaning,
+              example: item.example,
+            }))
+          );
+        }
+      }
+      setAllSayings(sayings);
       setView('study');
       setCurrentIndex(0);
       setRevealed(false);
+    } catch (error) {
+      console.error('Error fetching sayings:', error);
+    } finally {
+      setLoadingItems(false);
     }
   };
 
@@ -56,6 +110,7 @@ export const useSayingsStudy = () => {
   return {
     view, selectedPages, studyMode, revealed, currentIndex,
     totalItems, currentItem, handleBack, togglePageSelection,
-    handleStartStudy, handleReveal, handleNext, setStudyMode, pagesData
+    handleStartStudy, handleReveal, handleNext, setStudyMode,
+    pagesData, loadingPages, loadingItems
   };
 };

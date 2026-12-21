@@ -27,6 +27,13 @@ export const ExampleLabel = styled.span`
   margin-bottom: 0.5rem;
 `;
 
+export const EmptyStateText = styled.p`
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.5);
+  text-align: center;
+  margin-top: 2rem;
+`;
+
 export const ExampleText = styled.p`
   font-size: 1rem;
   color: rgba(255, 255, 255, 0.7);

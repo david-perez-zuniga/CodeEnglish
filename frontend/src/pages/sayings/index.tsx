@@ -46,14 +46,15 @@ import {
 } from '../../components/StudyShared';
 import { useSayingsStudy } from './hooks';
 import { STUDY_MODES } from './constants';
-import { MeaningText, ExampleContainer, ExampleLabel, ExampleText } from './styles';
+import { MeaningText, ExampleContainer, ExampleLabel, ExampleText, EmptyStateText } from './styles';
 
 export const SayingsStudy = () => {
   const navigate = useNavigate();
   const {
     view, selectedPages, studyMode, revealed, currentIndex,
     totalItems, currentItem, handleBack, togglePageSelection,
-    handleStartStudy, handleReveal, handleNext, setStudyMode, pagesData
+    handleStartStudy, handleReveal, handleNext, setStudyMode,
+    pagesData, loadingPages, loadingItems
   } = useSayingsStudy();
 
   return (
@@ -87,22 +88,32 @@ export const SayingsStudy = () => {
             <SelectionTitle>Select your Saying Pages</SelectionTitle>
             <SelectionSubtitle>Choose the pages you want to study today</SelectionSubtitle>
             
-            <CardsGrid>
-              {pagesData.map((page) => (
-                <PageCard
-                  key={page.id}
-                  $selected={selectedPages.includes(page.id)}
-                  onClick={() => togglePageSelection(page.id)}
-                >
-                  <CheckIconWrapper $selected={selectedPages.includes(page.id)}>
-                    {selectedPages.includes(page.id) && <CheckCircle2 size={14} />}
-                  </CheckIconWrapper>
-                  <PageTitle>Page {page.pageNumber}</PageTitle>
-                  <PageSubtitle>{page.subtitle}</PageSubtitle>
-                </PageCard>
-              ))}
-            </CardsGrid>
+            {loadingPages ? (
+              <EmptyStateText>Loading pages...</EmptyStateText>
+            ) : pagesData.length === 0 ? (
+              <EmptyStateText>No saying pages available yet.</EmptyStateText>
+            ) : (
+              <CardsGrid>
+                {pagesData.map((page) => (
+                  <PageCard
+                    key={page.id}
+                    $selected={selectedPages.includes(page.id)}
+                    onClick={() => togglePageSelection(page.id)}
+                  >
+                    <CheckIconWrapper $selected={selectedPages.includes(page.id)}>
+                      {selectedPages.includes(page.id) && <CheckCircle2 size={14} />}
+                    </CheckIconWrapper>
+                    <PageTitle>Page {page.pageNumber}</PageTitle>
+                    <PageSubtitle>{page.subtitle}</PageSubtitle>
+                  </PageCard>
+                ))}
+              </CardsGrid>
+            )}
           </>
+        ) : loadingItems ? (
+          <EmptyStateText>Loading sayings...</EmptyStateText>
+        ) : totalItems === 0 ? (
+          <EmptyStateText>No sayings available for the selected pages yet.</EmptyStateText>
         ) : (
           <>
             <PhaseBadge>
