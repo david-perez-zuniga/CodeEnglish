@@ -114,7 +114,7 @@ def test_delete_idiom_success(client):
 
     assert delete.status_code == 204
     assert delete.content == b""
-    review = client.get("/router/rt_idioms/idiom/1")
+    review = client.get("/api/rt_idioms/idiom/1")
     assert review.status_code == 404
 
 
