@@ -9,6 +9,7 @@ export interface Word {
 }
 
 export interface Page {
+  id: number;
   num: number;
   title: string;
   desc: string;
@@ -19,4 +20,15 @@ export interface StudySessionResult {
   correct: number;
   incorrect: number;
   mode: StudyMode;
+}
+export interface PageApiItem {
+  id: number;
+  page_number: number;
+  subtitle: string;
+}
+
+export interface VocabularyApiItem {
+  id: number;
+  word: string;
+  meaning: string;
 }

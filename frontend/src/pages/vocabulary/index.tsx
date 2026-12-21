@@ -44,7 +44,7 @@ import {
   ProgressInfo
 } from '../../components/StudyShared';
 import { useVocabularyStudy } from './hooks';
-import { BOOK_PAGES, STUDY_MODES } from './constants';
+import { STUDY_MODES } from './constants';
 import { TranslationText } from './styles';
 import { WritingMode } from '../../components/WritingMode';
 
@@ -52,6 +52,7 @@ export const VocabularyStudy = () => {
   const navigate = useNavigate();
   const {
     view,
+    pages,
     selectedPages,
     studyMode,
     isFlipped,
@@ -170,14 +171,14 @@ export const VocabularyStudy = () => {
             <SelectionSubtitle>Choose the pages to generate a practice session</SelectionSubtitle>
             
             <CardsGrid>
-              {BOOK_PAGES.map((page) => (
+              {pages.map((page) => (
                 <PageCard 
-                  key={page.num} 
-                  $selected={selectedPages.includes(page.num)}
-                  onClick={() => togglePage(page.num)}
+                  key={page.id} 
+                  $selected={selectedPages.includes(page.id)}
+                  onClick={() => togglePage(page.id)}
                 >
-                  <CheckIconWrapper $selected={selectedPages.includes(page.num)}>
-                    {selectedPages.includes(page.num) && <CheckCircle2 size={14} />}
+                  <CheckIconWrapper $selected={selectedPages.includes(page.id)}>
+                    {selectedPages.includes(page.id) && <CheckCircle2 size={14} />}
                   </CheckIconWrapper>
                   <PageTitle>{page.title}</PageTitle>
                   <PageSubtitle>{page.desc}</PageSubtitle>

@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { ViewState, StudyMode, Word } from './types';
-import { mockWords } from './constants';
+import type { ViewState, StudyMode, Word, Page, PageApiItem, VocabularyApiItem } from './types';
+import { mockWords, pageTitle } from './constants';
 import { API } from '../../utils/api';
 
 export const useVocabularyStudy = () => {
   const navigate = useNavigate();
   const [view, setView] = useState<ViewState>('selection');
+  const [pages, setPages] = useState<Page[]>([]);
   const [selectedPages, setSelectedPages] = useState<number[]>([]);
   const [studyMode, setStudyMode] = useState<StudyMode>('mixed');
   const [isFlipped, setIsFlipped] = useState(false);
@@ -15,15 +16,15 @@ export const useVocabularyStudy = () => {
   const [loading, setLoading] = useState(false);
   const [currentWordMode, setCurrentWordMode] = useState<'english' | 'spanish'>('english');
 
-  const fetchVocabularyByPages = async (pages: number[]) => {
+  const fetchVocabularyByPages = async (pageIds: number[]) => {
     setLoading(true);
     try {
       const allWords: Word[] = [];
-      for (const pageNum of pages) {
-        const response = await fetch(API.vocabulary.byPage(pageNum));
+      for (const pageId of pageIds) {
+        const response = await fetch(API.vocabulary.byPage(pageId));
         if (response.ok) {
-          const data = await response.json();
-          const mapped = data.map((item: any) => ({
+          const data: VocabularyApiItem[] = await response.json();
+          const mapped = data.map((item) => ({
             id: item.id,
             word: item.word,
             translation: item.meaning,
@@ -43,10 +44,27 @@ export const useVocabularyStudy = () => {
   };
 
   useEffect(() => {
-    if (selectedPages.length > 0) {
-      fetchVocabularyByPages(selectedPages);
-    }
-  }, [selectedPages]);
+    const fetchPages = async () => {
+      try {
+        const response = await fetch(API.pages.byModule('vocabulary'));
+        if (response.ok) {
+          const data: PageApiItem[] = await response.json();
+          const mapped: Page[] = data
+            .map((page) => ({
+              id: page.id,
+              num: page.page_number,
+              title: pageTitle(page.page_number),
+              desc: page.subtitle,
+            }))
+            .sort((a: Page, b: Page) => a.num - b.num);
+          setPages(mapped);
+        }
+      } catch (error) {
+        console.error('Error fetching vocabulary pages:', error);
+      }
+    };
+    fetchPages();
+  }, []);
 
   const currentWord = words[currentWordIndex];
   const totalWords = words.length;
@@ -61,10 +79,14 @@ export const useVocabularyStudy = () => {
     }
   };
 
-  const togglePage = (pageNum: number) => {
-    setSelectedPages((prev) => 
-      prev.includes(pageNum) ? prev.filter(p => p !== pageNum) : [...prev, pageNum]
-    );
+  const togglePage = (pageId: number) => {
+    const next = selectedPages.includes(pageId)
+      ? selectedPages.filter(p => p !== pageId)
+      : [...selectedPages, pageId];
+    setSelectedPages(next);
+    if (next.length > 0) {
+      void fetchVocabularyByPages(next);
+    }
   };
 
   const startStudySession = () => {
@@ -100,6 +122,7 @@ export const useVocabularyStudy = () => {
 
   return {
     view,
+    pages,
     selectedPages,
     studyMode,
     isFlipped,
