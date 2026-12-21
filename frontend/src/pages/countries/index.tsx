@@ -46,14 +46,15 @@ import {
 } from '../../components/StudyShared';
 import { useCountriesStudy } from './hooks';
 import { STUDY_MODES } from './constants';
-import { DetailsGrid, DetailItem, DetailLabel, DetailValue } from './styles';
+import { DetailsGrid, DetailItem, DetailLabel, DetailValue, EmptyState } from './styles';
 
 export const CountriesStudy = () => {
   const navigate = useNavigate();
   const {
     view, selectedPages, studyMode, revealed, currentIndex,
     totalItems, currentItem, handleBack, togglePageSelection,
-    handleStartStudy, handleReveal, handleNext, setStudyMode, pagesData
+    handleStartStudy, handleReveal, handleNext, setStudyMode, pagesData,
+    loadingPages
   } = useCountriesStudy();
 
   return (
@@ -87,22 +88,30 @@ export const CountriesStudy = () => {
             <SelectionTitle>Select your Country Pages</SelectionTitle>
             <SelectionSubtitle>Choose the pages you want to study today</SelectionSubtitle>
             
-            <CardsGrid>
-              {pagesData.map((page) => (
-                <PageCard
-                  key={page.id}
-                  $selected={selectedPages.includes(page.id)}
-                  onClick={() => togglePageSelection(page.id)}
-                >
-                  <CheckIconWrapper $selected={selectedPages.includes(page.id)}>
-                    {selectedPages.includes(page.id) && <CheckCircle2 size={14} />}
-                  </CheckIconWrapper>
-                  <PageTitle>Page {page.pageNumber}</PageTitle>
-                  <PageSubtitle>{page.subtitle}</PageSubtitle>
-                </PageCard>
-              ))}
-            </CardsGrid>
+            {loadingPages ? (
+              <EmptyState>Loading...</EmptyState>
+            ) : pagesData.length === 0 ? (
+              <EmptyState>No country pages available yet.</EmptyState>
+            ) : (
+              <CardsGrid>
+                {pagesData.map((page) => (
+                  <PageCard
+                    key={page.id}
+                    $selected={selectedPages.includes(page.id)}
+                    onClick={() => togglePageSelection(page.id)}
+                  >
+                    <CheckIconWrapper $selected={selectedPages.includes(page.id)}>
+                      {selectedPages.includes(page.id) && <CheckCircle2 size={14} />}
+                    </CheckIconWrapper>
+                    <PageTitle>Page {page.pageNumber}</PageTitle>
+                    <PageSubtitle>{page.subtitle}</PageSubtitle>
+                  </PageCard>
+                ))}
+              </CardsGrid>
+            )}
           </>
+        ) : totalItems === 0 ? (
+          <EmptyState>No countries available for the selected pages.</EmptyState>
         ) : (
           <>
             <PhaseBadge>

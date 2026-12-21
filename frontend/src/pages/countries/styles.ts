@@ -30,3 +30,10 @@ export const DetailValue = styled.span`
   color: #a855f7;
   text-align: center;
 `;
+
+export const EmptyState = styled.p`
+  font-size: 1.1rem;
+  color: rgba(255, 255, 255, 0.7);
+  text-align: center;
+  margin: 2rem 0;
+`;
