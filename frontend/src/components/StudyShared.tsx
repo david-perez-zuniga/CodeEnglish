@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import styled, { keyframes, css } from 'styled-components';
 import { 
   BookOpen, Home, CheckCircle2, Play, Shuffle, Mic, PenTool, 
