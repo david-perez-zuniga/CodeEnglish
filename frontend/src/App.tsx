@@ -9,6 +9,7 @@ import { IdiomsStudy } from './pages/idioms';
 import { SynonymsStudy } from './pages/synonyms';
 import { SayingsStudy } from './pages/sayings';
 import { CountriesStudy } from './pages/countries';
+import { GamesHub } from './pages/games/GamesHub';
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
         <Route path="/dashboard/synonyms" element={<SynonymsStudy />} />
         <Route path="/dashboard/sayings" element={<SayingsStudy />} />
         <Route path="/dashboard/countries" element={<CountriesStudy />} />
+        <Route path="/dashboard/games" element={<GamesHub />} />
       </Routes>
     </BrowserRouter>
   );

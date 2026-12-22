@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styled, { keyframes } from 'styled-components';
-import { BookOpen, MessageCircle, PencilLine, Zap, Quote, Globe, Layers, LogOut, Menu, X, User } from 'lucide-react';
+import { BookOpen, MessageCircle, PencilLine, Zap, Quote, Globe, Layers, LogOut, Menu, X, User, Gamepad2 } from 'lucide-react';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(20px); }
@@ -445,6 +445,7 @@ const menuItems = [
   { path: '/dashboard/sayings', label: 'Sayings', icon: Quote, desc: 'Connect with the language\'s culture through popular sayings and proverbs.' },
   { path: '/dashboard/countries', label: 'Countries & Nationalities', icon: Globe, desc: 'Explore geographical vocabulary, origins, and nationalities.' },
   { path: '/dashboard/synonyms', label: 'Synonyms', icon: Layers, desc: 'Enrich your lexicon by discovering word alternatives and nuances.' },
+  { path: '/dashboard/games', label: 'Games', icon: Gamepad2, desc: 'Play arcade-style minigames like Rain Type to sharpen your English under pressure.' },
 ];
 
 export const Dashboard = () => {
