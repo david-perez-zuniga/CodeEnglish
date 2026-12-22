@@ -22,4 +22,9 @@ export const API = {
   countries: {
     byPage: (id: number) => `${BASE}/api/rt_countries/country/${id}`,
   },
+  learning: {
+    progress: (module: string) => `${BASE}/api/v1/${module}/progress`,
+    session: (module: string, limit = 15) => `${BASE}/api/v1/${module}/session?limit=${limit}`,
+    answer: (module: string, wordId: number) => `${BASE}/api/v1/${module}/words/${wordId}/answer`,
+  },
 };

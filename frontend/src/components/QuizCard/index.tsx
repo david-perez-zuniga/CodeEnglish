@@ -19,6 +19,7 @@ export interface QuizCardProps {
   options: QuizOption[];
   correctId: string;
   onNext: () => void;
+  onAnswer?: (isCorrect: boolean) => void;
   currentIndex: number;
   totalWords: number;
   timeLimit?: number;
@@ -34,6 +35,7 @@ const QuizItem = ({
   options,
   correctId,
   onNext,
+  onAnswer,
   currentIndex,
   totalWords,
   timeLimit,
@@ -46,10 +48,12 @@ const QuizItem = ({
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const advancedRef = useRef(false);
   const onNextRef = useRef(onNext);
+  const onAnswerRef = useRef(onAnswer);
 
   useEffect(() => {
     onNextRef.current = onNext;
-  }, [onNext]);
+    onAnswerRef.current = onAnswer;
+  }, [onNext, onAnswer]);
 
   const clearTimers = useCallback(() => {
     if (advanceTimerRef.current) {
@@ -78,6 +82,7 @@ const QuizItem = ({
             countdownRef.current = null;
           }
           setTimedOut(true);
+          onAnswerRef.current?.(false);
           advanceTimerRef.current = setTimeout(() => goNext(), 1500);
           return 0;
         }
@@ -97,6 +102,7 @@ const QuizItem = ({
     if (answered) return;
     clearTimers();
     setSelectedId(optionId);
+    onAnswerRef.current?.(optionId === correctId);
     advanceTimerRef.current = setTimeout(() => goNext(), 1500);
   };
 
