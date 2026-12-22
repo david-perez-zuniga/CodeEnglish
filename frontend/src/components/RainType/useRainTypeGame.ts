@@ -447,6 +447,10 @@ export const useRainTypeGame = (
       const input = inputRef.current;
       if (input && document.activeElement !== input) {
         input.focus();
+        if (event.key.length === 1) {
+          event.preventDefault();
+          setTypedState((prev) => prev + event.key);
+        }
       }
     };
 
