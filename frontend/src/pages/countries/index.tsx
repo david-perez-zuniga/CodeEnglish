@@ -45,6 +45,7 @@ import {
   ProgressInfo
 } from '../../components/StudyShared';
 import { WritingMode } from '../../components/WritingMode';
+import { QuizCard } from '../../components/QuizCard';
 import { useCountriesStudy } from './hooks';
 import { STUDY_MODES } from './constants';
 import { DetailsGrid, DetailItem, DetailLabel, DetailValue, EmptyState } from './styles';
@@ -55,7 +56,8 @@ export const CountriesStudy = () => {
     view, selectedPages, studyMode, revealed, currentIndex,
     totalItems, currentCountry, writingAnswer, handleBack,
     togglePageSelection, handleStartStudy, handleReveal, handleNext,
-    handleWritingAnswer, setStudyMode, pagesData, loadingPages
+    handleWritingAnswer, setStudyMode, pagesData, loadingPages,
+    prompt, promptLabel, quiz, selectedOptionId, handleSelectOption
   } = useCountriesStudy();
 
   return (
@@ -120,6 +122,18 @@ export const CountriesStudy = () => {
             answer={writingAnswer}
             timeLimit={5}
             onAnswer={handleWritingAnswer}
+            currentIndex={currentIndex}
+            totalWords={totalItems}
+          />
+        ) : view === 'study' && studyMode === 'flashcards' && currentCountry && quiz ? (
+          <QuizCard
+            prompt={prompt}
+            promptLabel={promptLabel}
+            options={quiz.options}
+            correctId={quiz.correctId}
+            selectedId={selectedOptionId}
+            onSelect={handleSelectOption}
+            onNext={handleNext}
             currentIndex={currentIndex}
             totalWords={totalItems}
           />
