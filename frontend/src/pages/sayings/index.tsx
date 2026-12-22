@@ -45,6 +45,7 @@ import {
   ProgressInfo
 } from '../../components/StudyShared';
 import { WritingMode } from '../../components/WritingMode';
+import { QuizCard } from '../../components/QuizCard';
 import { useSayingsStudy } from './hooks';
 import { STUDY_MODES } from './constants';
 import { MeaningText, ExampleContainer, ExampleLabel, ExampleText, EmptyStateText } from './styles';
@@ -53,7 +54,8 @@ export const SayingsStudy = () => {
   const navigate = useNavigate();
   const {
     view, selectedPages, studyMode, revealed, currentIndex,
-    totalItems, currentItem, writingAnswer, handleBack, togglePageSelection,
+    totalItems, currentItem, writingAnswer, prompt, promptLabel, quiz,
+    selectedOptionId, handleSelectOption, handleBack, togglePageSelection,
     handleStartStudy, handleReveal, handleNext, handleWritingAnswer, setStudyMode,
     pagesData, loadingPages, loadingItems
   } = useSayingsStudy();
@@ -122,6 +124,18 @@ export const SayingsStudy = () => {
             answer={writingAnswer}
             timeLimit={5}
             onAnswer={handleWritingAnswer}
+            currentIndex={currentIndex}
+            totalWords={totalItems}
+          />
+        ) : studyMode === 'flashcards' && currentItem && quiz ? (
+          <QuizCard
+            prompt={prompt}
+            promptLabel={promptLabel}
+            options={quiz.options}
+            correctId={quiz.correctId}
+            selectedId={selectedOptionId}
+            onSelect={handleSelectOption}
+            onNext={handleNext}
             currentIndex={currentIndex}
             totalWords={totalItems}
           />
