@@ -29,8 +29,13 @@ export const useLearningFlow = (module: LearningModuleName) => {
   const [correctCount, setCorrectCount] = useState(0);
   const [incorrectCount, setIncorrectCount] = useState(0);
   const writingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingAnswersRef = useRef<Promise<unknown>[]>([]);
 
   const loadProgress = useCallback(async () => {
+    if (pendingAnswersRef.current.length > 0) {
+      await Promise.allSettled(pendingAnswersRef.current);
+      pendingAnswersRef.current = [];
+    }
     try {
       const response = await fetch(API.learning.progress(module));
       if (!response.ok) {
@@ -90,11 +95,12 @@ export const useLearningFlow = (module: LearningModuleName) => {
   }, [currentWord, askEnglish, words]);
 
   const reportAnswer = (wordId: number, isCorrect: boolean) => {
-    void fetch(API.learning.answer(module, wordId), {
+    const request = fetch(API.learning.answer(module, wordId), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode: studyMode === 'writing' ? 'writing' : 'flashcard', is_correct: isCorrect }),
     }).catch((error) => console.error(error));
+    pendingAnswersRef.current.push(request);
   };
 
   const recordAnswer = (isCorrect: boolean) => {
@@ -145,6 +151,8 @@ export const useLearningFlow = (module: LearningModuleName) => {
       setCurrentWordIndex((prev) => prev + 1);
       setCurrentWordMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } else {
+      setProgressLoading(true);
+      void loadProgress();
       setView('summary');
     }
   };

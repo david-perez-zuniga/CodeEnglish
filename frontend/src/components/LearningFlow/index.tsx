@@ -106,6 +106,7 @@ export const LearningFlow = ({ module, headerTitle, selectionTitle }: LearningFl
               <GlobalProgressBar
                 totalWords={progress.total_words}
                 masteredCount={progress.mastered_count}
+                learningCount={progress.learning_count}
                 learningPercentage={progress.learning_percentage}
                 masteredPercentage={progress.mastered_percentage}
               />

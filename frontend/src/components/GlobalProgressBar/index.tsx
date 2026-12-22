@@ -42,9 +42,18 @@ const Label = styled.p`
   color: rgba(255, 255, 255, 0.85);
 `;
 
+const SubLabel = styled.p`
+  margin: 0.15rem 0 0;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #c084fc;
+`;
+
 export interface GlobalProgressBarProps {
   totalWords: number;
   masteredCount: number;
+  learningCount?: number;
   learningPercentage: number;
   masteredPercentage: number;
 }
@@ -52,6 +61,7 @@ export interface GlobalProgressBarProps {
 export const GlobalProgressBar = ({
   totalWords,
   masteredCount,
+  learningCount = 0,
   learningPercentage,
   masteredPercentage,
 }: GlobalProgressBarProps) => {
@@ -72,6 +82,7 @@ export const GlobalProgressBar = ({
       <Label>
         {masteredCount} / {totalWords} words mastered
       </Label>
+      {learningCount > 0 && <SubLabel>{learningCount} in progress</SubLabel>}
     </Wrapper>
   );
 };
