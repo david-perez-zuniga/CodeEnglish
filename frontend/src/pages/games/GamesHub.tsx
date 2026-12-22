@@ -1,5 +1,16 @@
 import { useState } from 'react';
-import { ArrowLeft, Gamepad2, Play, Trophy } from 'lucide-react';
+import { ArrowLeft, Gamepad2, Layers, Play, Timer, Trophy } from 'lucide-react';
+import { PairMatchingGame } from '../../components/PairMatching/PairMatchingGame';
+import {
+  PAIR_MATCHING_MODULE_LABELS,
+  PAIR_MATCHING_MODULES,
+} from '../../components/PairMatching/constants';
+import { formatPairMatchingTime } from '../../components/PairMatching/format';
+import {
+  getBestScore as getPairMatchingBestScore,
+  getBestTime as getPairMatchingBestTime,
+} from '../../components/PairMatching/storage';
+import type { PairMatchingModule } from '../../components/PairMatching/types';
 import { RainTypeGame } from '../../components/RainType/RainTypeGame';
 import {
   DIFFICULTY_LABELS,
@@ -18,6 +29,7 @@ import {
   DashboardLink,
   GameCard,
   GameDescription,
+  GameGrid,
   GameIcon,
   GameTag,
   GameTitle,
@@ -27,6 +39,8 @@ import {
   PageSubtitle,
   PageTitle,
   PlayButton,
+  ScoreDivider,
+  ScoreGroup,
   ScoreInfo,
   ScoreMeta,
   ScoreRow,
@@ -37,13 +51,21 @@ import {
   TopBar,
 } from './styles';
 
-type GamesView = 'hub' | 'play';
+type GamesView = 'hub' | 'rainType' | 'pairMatching';
 
 export const GamesHub = () => {
   const [view, setView] = useState<GamesView>('hub');
   const [module, setModule] = useState<RainTypeModule>('vocabulary');
   const [difficulty, setDifficulty] = useState<RainTypeDifficulty>('normal');
   const [highScore, setHighScore] = useState(() => getHighScore('vocabulary'));
+
+  const [pairModule, setPairModule] = useState<PairMatchingModule>('synonyms');
+  const [pairBestScore, setPairBestScore] = useState(() =>
+    getPairMatchingBestScore('synonyms'),
+  );
+  const [pairBestTime, setPairBestTime] = useState<number | null>(() =>
+    getPairMatchingBestTime('synonyms'),
+  );
 
   const handleModuleSelect = (nextModule: RainTypeModule) => {
     setModule(nextModule);
@@ -55,7 +77,19 @@ export const GamesHub = () => {
     setView('hub');
   };
 
-  if (view === 'play') {
+  const handlePairModuleSelect = (nextModule: PairMatchingModule) => {
+    setPairModule(nextModule);
+    setPairBestScore(getPairMatchingBestScore(nextModule));
+    setPairBestTime(getPairMatchingBestTime(nextModule));
+  };
+
+  const handlePairExit = () => {
+    setPairBestScore(getPairMatchingBestScore(pairModule));
+    setPairBestTime(getPairMatchingBestTime(pairModule));
+    setView('hub');
+  };
+
+  if (view === 'rainType') {
     return (
       <RainTypeGame
         module={module}
@@ -63,6 +97,10 @@ export const GamesHub = () => {
         onExit={handleExit}
       />
     );
+  }
+
+  if (view === 'pairMatching') {
+    return <PairMatchingGame module={pairModule} onExit={handlePairExit} />;
   }
 
   return (
@@ -85,74 +123,142 @@ export const GamesHub = () => {
           </PageSubtitle>
         </PageHeading>
 
-        <GameCard>
-          <CardTop>
-            <GameIcon>
-              <Gamepad2 size={26} />
-            </GameIcon>
-            <CardCopy>
-              <GameTitleRow>
-                <GameTitle>Rain Type</GameTitle>
-                <GameTag>Arcade</GameTag>
-              </GameTitleRow>
-              <GameDescription>
-                Spanish words rain toward the neon baseline. Type the English
-                translation and press Enter to blast them away. Build combos, keep
-                your three lives alive, and clear the full 15-word wave.
-              </GameDescription>
-            </CardCopy>
-          </CardTop>
+        <GameGrid>
+          <GameCard>
+            <CardTop>
+              <GameIcon>
+                <Gamepad2 size={26} />
+              </GameIcon>
+              <CardCopy>
+                <GameTitleRow>
+                  <GameTitle>Rain Type</GameTitle>
+                  <GameTag>Arcade</GameTag>
+                </GameTitleRow>
+                <GameDescription>
+                  Spanish words rain toward the neon baseline. Type the English
+                  translation and press Enter to blast them away. Build combos, keep
+                  your three lives alive, and clear the full 15-word wave.
+                </GameDescription>
+              </CardCopy>
+            </CardTop>
 
-          <SetupGrid>
+            <SetupGrid>
+              <SetupBlock>
+                <SetupLabel>Module</SetupLabel>
+                <ChoiceRow>
+                  {RAIN_TYPE_MODULES.map((moduleKey) => (
+                    <ChoiceButton
+                      key={moduleKey}
+                      type="button"
+                      $active={moduleKey === module}
+                      onClick={() => handleModuleSelect(moduleKey)}
+                    >
+                      {MODULE_LABELS[moduleKey]}
+                    </ChoiceButton>
+                  ))}
+                </ChoiceRow>
+              </SetupBlock>
+
+              <SetupBlock>
+                <SetupLabel>Difficulty</SetupLabel>
+                <ChoiceRow>
+                  {RAIN_TYPE_DIFFICULTIES.map((difficultyKey) => (
+                    <ChoiceButton
+                      key={difficultyKey}
+                      type="button"
+                      $active={difficultyKey === difficulty}
+                      onClick={() => setDifficulty(difficultyKey)}
+                    >
+                      {DIFFICULTY_LABELS[difficultyKey]}
+                    </ChoiceButton>
+                  ))}
+                </ChoiceRow>
+              </SetupBlock>
+            </SetupGrid>
+
+            <ScoreRow>
+              <ScoreMeta>
+                <Trophy size={22} />
+                <ScoreInfo>
+                  <span>High Score</span>
+                  <strong>{MODULE_LABELS[module]}</strong>
+                </ScoreInfo>
+              </ScoreMeta>
+              <ScoreValue>{highScore}</ScoreValue>
+            </ScoreRow>
+
+            <PlayButton type="button" onClick={() => setView('rainType')}>
+              <Play size={18} />
+              Play
+            </PlayButton>
+          </GameCard>
+
+          <GameCard>
+            <CardTop>
+              <GameIcon>
+                <Layers size={26} />
+              </GameIcon>
+              <CardCopy>
+                <GameTitleRow>
+                  <GameTitle>Pair Matching</GameTitle>
+                  <GameTag>Speed Match</GameTag>
+                </GameTitleRow>
+                <GameDescription>
+                  Match every English word with its translation on a face-up 4x4
+                  board. Tap pairs fast, chain combos for bigger points, and clear
+                  all 8 pairs in record time.
+                </GameDescription>
+              </CardCopy>
+            </CardTop>
+
             <SetupBlock>
               <SetupLabel>Module</SetupLabel>
               <ChoiceRow>
-                {RAIN_TYPE_MODULES.map((moduleKey) => (
+                {PAIR_MATCHING_MODULES.map((moduleKey) => (
                   <ChoiceButton
                     key={moduleKey}
                     type="button"
-                    $active={moduleKey === module}
-                    onClick={() => handleModuleSelect(moduleKey)}
+                    $active={moduleKey === pairModule}
+                    onClick={() => handlePairModuleSelect(moduleKey)}
                   >
-                    {MODULE_LABELS[moduleKey]}
+                    {PAIR_MATCHING_MODULE_LABELS[moduleKey]}
                   </ChoiceButton>
                 ))}
               </ChoiceRow>
             </SetupBlock>
 
-            <SetupBlock>
-              <SetupLabel>Difficulty</SetupLabel>
-              <ChoiceRow>
-                {RAIN_TYPE_DIFFICULTIES.map((difficultyKey) => (
-                  <ChoiceButton
-                    key={difficultyKey}
-                    type="button"
-                    $active={difficultyKey === difficulty}
-                    onClick={() => setDifficulty(difficultyKey)}
-                  >
-                    {DIFFICULTY_LABELS[difficultyKey]}
-                  </ChoiceButton>
-                ))}
-              </ChoiceRow>
-            </SetupBlock>
-          </SetupGrid>
+            <ScoreRow>
+              <ScoreGroup>
+                <ScoreMeta>
+                  <Trophy size={22} />
+                  <ScoreInfo>
+                    <span>Best Score</span>
+                    <strong>{PAIR_MATCHING_MODULE_LABELS[pairModule]}</strong>
+                  </ScoreInfo>
+                </ScoreMeta>
+                <ScoreValue>{pairBestScore}</ScoreValue>
+              </ScoreGroup>
+              <ScoreDivider />
+              <ScoreGroup>
+                <ScoreMeta>
+                  <Timer size={22} />
+                  <ScoreInfo>
+                    <span>Best Time</span>
+                    <strong>{PAIR_MATCHING_MODULE_LABELS[pairModule]}</strong>
+                  </ScoreInfo>
+                </ScoreMeta>
+                <ScoreValue>
+                  {pairBestTime === null ? '—' : formatPairMatchingTime(pairBestTime)}
+                </ScoreValue>
+              </ScoreGroup>
+            </ScoreRow>
 
-          <ScoreRow>
-            <ScoreMeta>
-              <Trophy size={22} />
-              <ScoreInfo>
-                <span>High Score</span>
-                <strong>{MODULE_LABELS[module]}</strong>
-              </ScoreInfo>
-            </ScoreMeta>
-            <ScoreValue>{highScore}</ScoreValue>
-          </ScoreRow>
-
-          <PlayButton type="button" onClick={() => setView('play')}>
-            <Play size={18} />
-            Play
-          </PlayButton>
-        </GameCard>
+            <PlayButton type="button" onClick={() => setView('pairMatching')}>
+              <Play size={18} />
+              Play
+            </PlayButton>
+          </GameCard>
+        </GameGrid>
       </Content>
     </GamesPage>
   );

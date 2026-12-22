@@ -25,7 +25,7 @@ export const GamesPage = styled.div`
 `;
 
 export const Content = styled.main`
-  max-width: 920px;
+  max-width: 1180px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -90,6 +90,17 @@ export const PageSubtitle = styled.p`
   color: #94a3b8;
   font-size: 0.98rem;
   line-height: 1.5;
+`;
+
+export const GameGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4rem;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
 `;
 
 export const GameCard = styled.section`
@@ -261,6 +272,23 @@ export const ScoreInfo = styled.div`
   strong {
     font-size: 0.88rem;
     color: #e2e8f0;
+  }
+`;
+
+export const ScoreGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+`;
+
+export const ScoreDivider = styled.span`
+  width: 1px;
+  height: 34px;
+  background: rgba(255, 255, 255, 0.08);
+
+  @media (max-width: 700px) {
+    display: none;
   }
 `;
 
