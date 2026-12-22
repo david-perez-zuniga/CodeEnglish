@@ -103,6 +103,7 @@ export const useBossFightGame = (
   const verbIndexRef = useRef(0);
   const phaseRef = useRef<BossPhaseIndex>(0);
   const totalPhasesRef = useRef(0);
+  const hitsDoneRef = useRef(0);
   const bossHpRef = useRef(100);
   const livesRef = useRef(INITIAL_LIVES);
   const comboRef = useRef(1);
@@ -199,6 +200,7 @@ export const useBossFightGame = (
       verbIndexRef.current = 0;
       phaseRef.current = 0;
       totalPhasesRef.current = nextTotalPhases;
+      hitsDoneRef.current = 0;
       bossHpRef.current = 100;
       livesRef.current = INITIAL_LIVES;
       comboRef.current = 1;
@@ -331,8 +333,10 @@ export const useBossFightGame = (
 
       if (totalPhasesRef.current <= 0) return;
 
-      const damage = 100 / totalPhasesRef.current;
-      const nextHp = Math.max(0, Number((bossHpRef.current - damage).toFixed(4)));
+      // El HP se calcula desde los golpes acertados sobre el total de fases para
+      // que el último acierto deje exactamente 100% de daño (sin residuos de redondeo).
+      hitsDoneRef.current += 1;
+      const nextHp = Math.max(0, 100 - (100 * hitsDoneRef.current) / totalPhasesRef.current);
       bossHpRef.current = nextHp;
       setBossHp(nextHp);
 
