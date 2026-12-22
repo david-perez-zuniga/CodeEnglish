@@ -9,6 +9,7 @@ import type {
   VerbApiItem,
 } from './types';
 import { API } from '../../utils/api';
+import { buildQuizOptions } from '../../utils/quiz';
 
 export const useVerbsStudy = () => {
   const navigate = useNavigate();
@@ -22,6 +23,7 @@ export const useVerbsStudy = () => {
   const [allVerbs, setAllVerbs] = useState<VerbData[]>([]);
   const [loading, setLoading] = useState(false);
   const [currentVerbMode, setCurrentVerbMode] = useState<'english' | 'spanish'>('english');
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchPages = async () => {
@@ -56,11 +58,30 @@ export const useVerbsStudy = () => {
     ? currentVerb?.base ?? ''
     : currentVerb?.spanish ?? '';
 
+  const askEnglish = currentVerbMode === 'english';
+  const prompt = askEnglish
+    ? currentVerb?.base ?? ''
+    : currentVerb?.spanish ?? '';
+  const promptLabel = askEnglish ? 'English → Spanish' : 'Spanish → English';
+  const quiz = currentVerb
+    ? buildQuizOptions(
+        {
+          id: 'correct',
+          label: askEnglish ? currentVerb.spanish : currentVerb.base,
+        },
+        allVerbs.map((it, i) => ({
+          id: `opt-${i}`,
+          label: askEnglish ? it.spanish : it.base,
+        })),
+      )
+    : null;
+
   const handleBack = () => {
     if (view === 'study') {
       setView('selection');
       setRevealed(false);
       setCurrentVerbIndex(0);
+      setSelectedOptionId(null);
     } else {
       navigate('/dashboard');
     }
@@ -98,6 +119,7 @@ export const useVerbsStudy = () => {
       setView('study');
       setCurrentVerbIndex(0);
       setRevealed(false);
+      setSelectedOptionId(null);
       setCurrentVerbMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } catch (error) {
       console.error('Error fetching verbs:', error);
@@ -105,6 +127,7 @@ export const useVerbsStudy = () => {
       setView('study');
       setCurrentVerbIndex(0);
       setRevealed(false);
+      setSelectedOptionId(null);
       setCurrentVerbMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } finally {
       setLoading(false);
@@ -119,6 +142,7 @@ export const useVerbsStudy = () => {
     if (currentVerbIndex < totalVerbs - 1) {
       setCurrentVerbIndex(prev => prev + 1);
       setRevealed(false);
+      setSelectedOptionId(null);
       setCurrentVerbMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } else {
       navigate('/dashboard');
@@ -132,6 +156,13 @@ export const useVerbsStudy = () => {
     }, 1500);
   };
 
+  const handleSelectOption = (optionId: string) => {
+    setSelectedOptionId(optionId);
+    setTimeout(() => {
+      handleNextVerb();
+    }, 2000);
+  };
+
   return {
     view,
     selectedPages,
@@ -142,12 +173,17 @@ export const useVerbsStudy = () => {
     currentVerb,
     currentVerbMode,
     writingAnswer,
+    prompt,
+    promptLabel,
+    quiz,
+    selectedOptionId,
     handleBack,
     togglePageSelection,
     handleStartStudy,
     handleReveal,
     handleNextVerb,
     handleWritingAnswer,
+    handleSelectOption,
     setStudyMode,
     pagesData,
     pagesLoaded,

@@ -45,6 +45,7 @@ import {
   ProgressInfo
 } from '../../components/StudyShared';
 import { WritingMode } from '../../components/WritingMode';
+import { QuizCard } from '../../components/QuizCard';
 import { useVerbsStudy } from './hooks';
 import { STUDY_MODES } from './constants';
 import { 
@@ -66,12 +67,17 @@ export const VerbsStudy = () => {
     totalVerbs,
     currentVerb,
     writingAnswer,
+    prompt,
+    promptLabel,
+    quiz,
+    selectedOptionId,
     handleBack,
     togglePageSelection,
     handleStartStudy,
     handleReveal,
     handleNextVerb,
     handleWritingAnswer,
+    handleSelectOption,
     setStudyMode,
     pagesData,
     pagesLoaded,
@@ -142,6 +148,18 @@ export const VerbsStudy = () => {
             answer={writingAnswer}
             timeLimit={5}
             onAnswer={handleWritingAnswer}
+            currentIndex={currentVerbIndex}
+            totalWords={totalVerbs}
+          />
+        ) : studyMode === 'flashcards' && currentVerb && quiz ? (
+          <QuizCard
+            prompt={prompt}
+            promptLabel={promptLabel}
+            options={quiz.options}
+            correctId={quiz.correctId}
+            selectedId={selectedOptionId}
+            onSelect={handleSelectOption}
+            onNext={handleNextVerb}
             currentIndex={currentVerbIndex}
             totalWords={totalVerbs}
           />
