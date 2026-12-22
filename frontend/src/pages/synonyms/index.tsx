@@ -42,6 +42,7 @@ import {
   ProgressInfo
 } from '../../components/StudyShared';
 import { WritingMode } from '../../components/WritingMode';
+import { QuizCard } from '../../components/QuizCard';
 import { useSynonymsStudy } from './hooks';
 import { STUDY_MODES } from './constants';
 import { FlipCardContainer, FlipCardInner, FlipCardFront, FlipCardBack, WordText, TapHint, SynonymText, EmptyState } from './styles';
@@ -50,7 +51,8 @@ export const SynonymsStudy = () => {
   const navigate = useNavigate();
   const {
     view, selectedPages, studyMode, isFlipped, currentIndex,
-    totalItems, currentItem, writingAnswer, handleBack, togglePageSelection,
+    totalItems, currentItem, writingAnswer, prompt, promptLabel, quiz,
+    selectedOptionId, handleSelectOption, handleBack, togglePageSelection,
     handleStartStudy, handleFlip, handleNext, handleWritingAnswer,
     setStudyMode, pagesData, loading
   } = useSynonymsStudy();
@@ -117,6 +119,18 @@ export const SynonymsStudy = () => {
             answer={writingAnswer}
             timeLimit={5}
             onAnswer={handleWritingAnswer}
+            currentIndex={currentIndex}
+            totalWords={totalItems}
+          />
+        ) : studyMode === 'flashcards' && currentItem && quiz ? (
+          <QuizCard
+            prompt={prompt}
+            promptLabel={promptLabel}
+            options={quiz.options}
+            correctId={quiz.correctId}
+            selectedId={selectedOptionId}
+            onSelect={handleSelectOption}
+            onNext={handleNext}
             currentIndex={currentIndex}
             totalWords={totalItems}
           />
