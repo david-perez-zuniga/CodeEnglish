@@ -41,6 +41,7 @@ import {
   PhaseBadge,
   ProgressInfo
 } from '../../components/StudyShared';
+import { WritingMode } from '../../components/WritingMode';
 import { useSynonymsStudy } from './hooks';
 import { STUDY_MODES } from './constants';
 import { FlipCardContainer, FlipCardInner, FlipCardFront, FlipCardBack, WordText, TapHint, SynonymText, EmptyState } from './styles';
@@ -49,8 +50,9 @@ export const SynonymsStudy = () => {
   const navigate = useNavigate();
   const {
     view, selectedPages, studyMode, isFlipped, currentIndex,
-    totalItems, currentItem, handleBack, togglePageSelection,
-    handleStartStudy, handleFlip, handleNext, setStudyMode, pagesData, loading
+    totalItems, currentItem, writingAnswer, handleBack, togglePageSelection,
+    handleStartStudy, handleFlip, handleNext, handleWritingAnswer,
+    setStudyMode, pagesData, loading
   } = useSynonymsStudy();
 
   return (
@@ -108,6 +110,16 @@ export const SynonymsStudy = () => {
           </>
         ) : totalItems === 0 ? (
           <EmptyState>No synonyms available for the selected pages.</EmptyState>
+        ) : studyMode === 'writing' && currentItem ? (
+          <WritingMode
+            word={currentItem.word}
+            meaning={currentItem.synonym}
+            answer={writingAnswer}
+            timeLimit={5}
+            onAnswer={handleWritingAnswer}
+            currentIndex={currentIndex}
+            totalWords={totalItems}
+          />
         ) : (
           <>
             <PhaseBadge>

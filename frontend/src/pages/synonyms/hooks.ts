@@ -20,6 +20,7 @@ export const useSynonymsStudy = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [allItems, setAllItems] = useState<SynonymData[]>([]);
   const [loading, setLoading] = useState(false);
+  const [currentSynonymMode, setCurrentSynonymMode] = useState<'english' | 'spanish'>('english');
 
   useEffect(() => {
     const fetchPages = async () => {
@@ -45,6 +46,10 @@ export const useSynonymsStudy = () => {
 
   const currentItem = allItems[currentIndex];
   const totalItems = allItems.length;
+
+  const writingAnswer = currentSynonymMode === 'english'
+    ? currentItem?.word ?? ''
+    : currentItem?.synonym ?? '';
 
   const handleBack = () => {
     if (view === 'study') {
@@ -85,6 +90,7 @@ export const useSynonymsStudy = () => {
       setView('study');
       setCurrentIndex(0);
       setIsFlipped(false);
+      setCurrentSynonymMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } catch (error) {
       console.error('Error fetching synonyms:', error);
     } finally {
@@ -98,15 +104,23 @@ export const useSynonymsStudy = () => {
     if (currentIndex < totalItems - 1) {
       setCurrentIndex(prev => prev + 1);
       setIsFlipped(false);
+      setCurrentSynonymMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } else {
       navigate('/dashboard');
     }
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const handleWritingAnswer = (_isCorrect: boolean, _isEnglish: boolean) => {
+    setTimeout(() => {
+      handleNext();
+    }, 1500);
+  };
+
   return {
     view, selectedPages, studyMode, isFlipped, currentIndex,
-    totalItems, currentItem, handleBack, togglePageSelection,
-    handleStartStudy, handleFlip, handleNext, setStudyMode, pagesData,
-    loading
+    totalItems, currentItem, currentSynonymMode, writingAnswer,
+    handleBack, togglePageSelection, handleStartStudy, handleFlip,
+    handleNext, handleWritingAnswer, setStudyMode, pagesData, loading
   };
 };
