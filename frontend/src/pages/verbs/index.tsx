@@ -70,14 +70,12 @@ export const VerbsStudy = () => {
     prompt,
     promptLabel,
     quiz,
-    selectedOptionId,
     handleBack,
     togglePageSelection,
     handleStartStudy,
     handleReveal,
     handleNextVerb,
     handleWritingAnswer,
-    handleSelectOption,
     setStudyMode,
     pagesData,
     pagesLoaded,
@@ -157,8 +155,7 @@ export const VerbsStudy = () => {
             promptLabel={promptLabel}
             options={quiz.options}
             correctId={quiz.correctId}
-            selectedId={selectedOptionId}
-            onSelect={handleSelectOption}
+            timeLimit={5}
             onNext={handleNextVerb}
             currentIndex={currentVerbIndex}
             totalWords={totalVerbs}

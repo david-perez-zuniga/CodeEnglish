@@ -1,4 +1,5 @@
-import { BookOpen, Check, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BookOpen, Check, Clock, X } from 'lucide-react';
 import { CardContainer, MainWord, ProgressInfo, PhaseBadge } from '../StudyShared';
 import type { QuizOption } from '../../utils/quiz';
 import {
@@ -8,6 +9,8 @@ import {
   OptionButton,
   FeedbackText,
   NextButton,
+  TimerContainer,
+  TimerBar,
 } from './styles';
 
 export interface QuizCardProps {
@@ -15,26 +18,87 @@ export interface QuizCardProps {
   promptLabel: string;
   options: QuizOption[];
   correctId: string;
-  selectedId: string | null;
-  onSelect: (optionId: string) => void;
   onNext: () => void;
   currentIndex: number;
   totalWords: number;
+  timeLimit?: number;
 }
 
-export const QuizCard = ({
+type QuizItemProps = QuizCardProps & { timeLimit: number };
+
+// La tarjeta se monta de nuevo por ítem (key=currentIndex) para arrancar cada
+// pregunta con su propio contador sin resetear estado dentro de un efecto.
+const QuizItem = ({
   prompt,
   promptLabel,
   options,
   correctId,
-  selectedId,
-  onSelect,
   onNext,
   currentIndex,
   totalWords,
-}: QuizCardProps) => {
-  const answered = selectedId !== null;
+  timeLimit,
+}: QuizItemProps) => {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [timeLeft, setTimeLeft] = useState(timeLimit);
+  const [timedOut, setTimedOut] = useState(false);
+
+  const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const advancedRef = useRef(false);
+  const onNextRef = useRef(onNext);
+
+  useEffect(() => {
+    onNextRef.current = onNext;
+  }, [onNext]);
+
+  const clearTimers = useCallback(() => {
+    if (advanceTimerRef.current) {
+      clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+    if (countdownRef.current) {
+      clearInterval(countdownRef.current);
+      countdownRef.current = null;
+    }
+  }, []);
+
+  const goNext = useCallback(() => {
+    if (advancedRef.current) return;
+    advancedRef.current = true;
+    clearTimers();
+    onNextRef.current();
+  }, [clearTimers]);
+
+  useEffect(() => {
+    countdownRef.current = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 0.1) {
+          if (countdownRef.current) {
+            clearInterval(countdownRef.current);
+            countdownRef.current = null;
+          }
+          setTimedOut(true);
+          advanceTimerRef.current = setTimeout(() => goNext(), 1500);
+          return 0;
+        }
+        return prev - 0.1;
+      });
+    }, 100);
+
+    return clearTimers;
+  }, [clearTimers, goNext]);
+
+  const answered = selectedId !== null || timedOut;
   const isCorrect = selectedId === correctId;
+  const percentage = answered ? 100 : (timeLeft / timeLimit) * 100;
+  const isWarning = !answered && timeLeft <= timeLimit * 0.4;
+
+  const handleSelect = (optionId: string) => {
+    if (answered) return;
+    clearTimers();
+    setSelectedId(optionId);
+    advanceTimerRef.current = setTimeout(() => goNext(), 1500);
+  };
 
   const optionState = (optionId: string): 'idle' | 'correct' | 'wrong' | 'dim' => {
     if (!answered) return 'idle';
@@ -45,6 +109,10 @@ export const QuizCard = ({
 
   return (
     <QuizContainer>
+      <TimerContainer>
+        <TimerBar $percentage={percentage} $isWarning={isWarning} />
+      </TimerContainer>
+
       <PhaseBadge>
         <BookOpen size={14} />
         Multiple choice
@@ -63,7 +131,7 @@ export const QuizCard = ({
               key={option.id}
               $state={state}
               disabled={answered}
-              onClick={() => onSelect(option.id)}
+              onClick={() => handleSelect(option.id)}
             >
               <span>{option.label}</span>
               {state === 'correct' && <Check size={18} />}
@@ -75,10 +143,16 @@ export const QuizCard = ({
 
       {answered && (
         <>
-          <FeedbackText $correct={isCorrect}>
-            {isCorrect ? 'Correct!' : 'Incorrect'}
-          </FeedbackText>
-          <NextButton type="button" onClick={onNext}>
+          {timedOut ? (
+            <FeedbackText $correct={false}>
+              <Clock size={16} /> Time&apos;s up!
+            </FeedbackText>
+          ) : (
+            <FeedbackText $correct={isCorrect}>
+              {isCorrect ? 'Correct!' : 'Incorrect'}
+            </FeedbackText>
+          )}
+          <NextButton type="button" onClick={goNext}>
             Next
           </NextButton>
         </>
@@ -90,3 +164,7 @@ export const QuizCard = ({
     </QuizContainer>
   );
 };
+
+export const QuizCard = ({ timeLimit = 5, ...props }: QuizCardProps) => (
+  <QuizItem key={props.currentIndex} timeLimit={timeLimit} {...props} />
+);

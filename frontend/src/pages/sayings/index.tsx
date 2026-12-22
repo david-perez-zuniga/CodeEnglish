@@ -54,8 +54,7 @@ export const SayingsStudy = () => {
   const navigate = useNavigate();
   const {
     view, selectedPages, studyMode, revealed, currentIndex,
-    totalItems, currentItem, writingAnswer, prompt, promptLabel, quiz,
-    selectedOptionId, handleSelectOption, handleBack, togglePageSelection,
+    totalItems, currentItem, writingAnswer, prompt, promptLabel, quiz, handleBack, togglePageSelection,
     handleStartStudy, handleReveal, handleNext, handleWritingAnswer, setStudyMode,
     pagesData, loadingPages, loadingItems
   } = useSayingsStudy();
@@ -133,8 +132,7 @@ export const SayingsStudy = () => {
             promptLabel={promptLabel}
             options={quiz.options}
             correctId={quiz.correctId}
-            selectedId={selectedOptionId}
-            onSelect={handleSelectOption}
+            timeLimit={5}
             onNext={handleNext}
             currentIndex={currentIndex}
             totalWords={totalItems}

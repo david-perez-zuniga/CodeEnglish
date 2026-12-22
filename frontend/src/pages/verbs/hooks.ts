@@ -23,7 +23,6 @@ export const useVerbsStudy = () => {
   const [allVerbs, setAllVerbs] = useState<VerbData[]>([]);
   const [loading, setLoading] = useState(false);
   const [currentVerbMode, setCurrentVerbMode] = useState<'english' | 'spanish'>('english');
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchPages = async () => {
@@ -81,7 +80,6 @@ export const useVerbsStudy = () => {
       setView('selection');
       setRevealed(false);
       setCurrentVerbIndex(0);
-      setSelectedOptionId(null);
     } else {
       navigate('/dashboard');
     }
@@ -119,7 +117,6 @@ export const useVerbsStudy = () => {
       setView('study');
       setCurrentVerbIndex(0);
       setRevealed(false);
-      setSelectedOptionId(null);
       setCurrentVerbMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } catch (error) {
       console.error('Error fetching verbs:', error);
@@ -127,7 +124,6 @@ export const useVerbsStudy = () => {
       setView('study');
       setCurrentVerbIndex(0);
       setRevealed(false);
-      setSelectedOptionId(null);
       setCurrentVerbMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } finally {
       setLoading(false);
@@ -142,7 +138,6 @@ export const useVerbsStudy = () => {
     if (currentVerbIndex < totalVerbs - 1) {
       setCurrentVerbIndex(prev => prev + 1);
       setRevealed(false);
-      setSelectedOptionId(null);
       setCurrentVerbMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } else {
       navigate('/dashboard');
@@ -156,12 +151,7 @@ export const useVerbsStudy = () => {
     }, 1500);
   };
 
-  const handleSelectOption = (optionId: string) => {
-    setSelectedOptionId(optionId);
-    setTimeout(() => {
-      handleNextVerb();
-    }, 2000);
-  };
+;
 
   return {
     view,
@@ -176,14 +166,12 @@ export const useVerbsStudy = () => {
     prompt,
     promptLabel,
     quiz,
-    selectedOptionId,
     handleBack,
     togglePageSelection,
     handleStartStudy,
     handleReveal,
     handleNextVerb,
     handleWritingAnswer,
-    handleSelectOption,
     setStudyMode,
     pagesData,
     pagesLoaded,

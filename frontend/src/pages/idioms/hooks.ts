@@ -30,7 +30,6 @@ export const useIdiomsStudy = () => {
   const [allIdioms, setAllIdioms] = useState<IdiomData[]>([]);
   const [loading, setLoading] = useState(false);
   const [currentIdiomMode, setCurrentIdiomMode] = useState<'english' | 'spanish'>('english');
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchPages = async () => {
@@ -81,7 +80,6 @@ export const useIdiomsStudy = () => {
       setRevealed(false);
       setCurrentIdiomIndex(0);
       setAllIdioms([]);
-      setSelectedOptionId(null);
     } else {
       navigate('/dashboard');
     }
@@ -119,7 +117,6 @@ export const useIdiomsStudy = () => {
       setCurrentIdiomIndex(0);
       setRevealed(false);
       setCurrentIdiomMode(Math.random() < 0.5 ? 'english' : 'spanish');
-      setSelectedOptionId(null);
     } catch (error) {
       console.error('Error fetching idioms:', error);
     } finally {
@@ -134,7 +131,6 @@ export const useIdiomsStudy = () => {
       setCurrentIdiomIndex(prev => prev + 1);
       setRevealed(false);
       setCurrentIdiomMode(Math.random() < 0.5 ? 'english' : 'spanish');
-      setSelectedOptionId(null);
     } else {
       navigate('/dashboard');
     }
@@ -147,12 +143,7 @@ export const useIdiomsStudy = () => {
     }, 1500);
   };
 
-  const handleSelectOption = (optionId: string) => {
-    setSelectedOptionId(optionId);
-    setTimeout(() => {
-      handleNextIdiom();
-    }, 2000);
-  };
+;
 
   return {
     view,
@@ -167,14 +158,12 @@ export const useIdiomsStudy = () => {
     prompt,
     promptLabel,
     quiz,
-    selectedOptionId,
     handleBack,
     togglePageSelection,
     handleStartStudy,
     handleReveal,
     handleNextIdiom,
     handleWritingAnswer,
-    handleSelectOption,
     setStudyMode,
     pagesData,
     loading,

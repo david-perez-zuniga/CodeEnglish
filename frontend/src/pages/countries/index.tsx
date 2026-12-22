@@ -57,7 +57,7 @@ export const CountriesStudy = () => {
     totalItems, currentCountry, writingAnswer, handleBack,
     togglePageSelection, handleStartStudy, handleReveal, handleNext,
     handleWritingAnswer, setStudyMode, pagesData, loadingPages,
-    prompt, promptLabel, quiz, selectedOptionId, handleSelectOption
+    prompt, promptLabel, quiz
   } = useCountriesStudy();
 
   return (
@@ -131,8 +131,7 @@ export const CountriesStudy = () => {
             promptLabel={promptLabel}
             options={quiz.options}
             correctId={quiz.correctId}
-            selectedId={selectedOptionId}
-            onSelect={handleSelectOption}
+            timeLimit={5}
             onNext={handleNext}
             currentIndex={currentIndex}
             totalWords={totalItems}

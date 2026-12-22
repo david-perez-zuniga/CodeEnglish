@@ -64,8 +64,6 @@ export const VocabularyStudy = () => {
     prompt,
     promptLabel,
     quiz,
-    selectedOptionId,
-    handleSelectOption,
     handleBack,
     togglePage,
     startStudySession,
@@ -103,8 +101,7 @@ export const VocabularyStudy = () => {
           promptLabel={promptLabel}
           options={quiz.options}
           correctId={quiz.correctId}
-          selectedId={selectedOptionId}
-          onSelect={handleSelectOption}
+          timeLimit={5}
           onNext={handleNext}
           currentIndex={currentWordIndex}
           totalWords={totalWords}

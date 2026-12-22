@@ -51,8 +51,7 @@ export const SynonymsStudy = () => {
   const navigate = useNavigate();
   const {
     view, selectedPages, studyMode, isFlipped, currentIndex,
-    totalItems, currentItem, writingAnswer, prompt, promptLabel, quiz,
-    selectedOptionId, handleSelectOption, handleBack, togglePageSelection,
+    totalItems, currentItem, writingAnswer, prompt, promptLabel, quiz, handleBack, togglePageSelection,
     handleStartStudy, handleFlip, handleNext, handleWritingAnswer,
     setStudyMode, pagesData, loading
   } = useSynonymsStudy();
@@ -128,8 +127,7 @@ export const SynonymsStudy = () => {
             promptLabel={promptLabel}
             options={quiz.options}
             correctId={quiz.correctId}
-            selectedId={selectedOptionId}
-            onSelect={handleSelectOption}
+            timeLimit={5}
             onNext={handleNext}
             currentIndex={currentIndex}
             totalWords={totalItems}

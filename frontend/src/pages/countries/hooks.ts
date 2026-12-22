@@ -23,7 +23,6 @@ export const useCountriesStudy = () => {
   const [loading, setLoading] = useState(false);
   const [loadingPages, setLoadingPages] = useState(true);
   const [currentCountryMode, setCurrentCountryMode] = useState<'english' | 'spanish'>('english');
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchPages = async () => {
@@ -80,7 +79,6 @@ export const useCountriesStudy = () => {
     } else {
       navigate('/dashboard');
     }
-    setSelectedOptionId(null);
   };
 
   const togglePageSelection = (pageId: number) => {
@@ -113,7 +111,6 @@ export const useCountriesStudy = () => {
       setView('study');
       setCurrentIndex(0);
       setRevealed(false);
-      setSelectedOptionId(null);
       setCurrentCountryMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } catch (error) {
       console.error('Error fetching countries:', error);
@@ -128,10 +125,8 @@ export const useCountriesStudy = () => {
     if (currentIndex < totalItems - 1) {
       setCurrentIndex(prev => prev + 1);
       setRevealed(false);
-      setSelectedOptionId(null);
       setCurrentCountryMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } else {
-      setSelectedOptionId(null);
       navigate('/dashboard');
     }
   };
@@ -143,18 +138,12 @@ export const useCountriesStudy = () => {
     }, 1500);
   };
 
-  const handleSelectOption = (optionId: string) => {
-    setSelectedOptionId(optionId);
-    setTimeout(() => {
-      handleNext();
-    }, 2000);
-  };
+;
 
   return {
     view, selectedPages, studyMode, revealed, currentIndex,
     totalItems, currentCountry, currentCountryMode, writingAnswer,
-    prompt, promptLabel, quiz, selectedOptionId, handleSelectOption,
-    handleBack, togglePageSelection, handleStartStudy, handleReveal,
+    prompt, promptLabel, quiz, handleBack, togglePageSelection, handleStartStudy, handleReveal,
     handleNext, handleWritingAnswer, setStudyMode, pagesData,
     loading, loadingPages
   };

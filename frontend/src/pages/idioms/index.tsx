@@ -55,9 +55,8 @@ export const IdiomsStudy = () => {
   const {
     view, selectedPages, studyMode, revealed, currentIdiomIndex,
     totalIdioms, currentIdiom, writingAnswer,
-    prompt, promptLabel, quiz, selectedOptionId,
-    handleBack, togglePageSelection, handleStartStudy, handleReveal,
-    handleNextIdiom, handleWritingAnswer, handleSelectOption, setStudyMode, pagesData
+    prompt, promptLabel, quiz, handleBack, togglePageSelection, handleStartStudy, handleReveal,
+    handleNextIdiom, handleWritingAnswer, setStudyMode, pagesData
   } = useIdiomsStudy();
 
   return (
@@ -123,8 +122,7 @@ export const IdiomsStudy = () => {
             promptLabel={promptLabel}
             options={quiz.options}
             correctId={quiz.correctId}
-            selectedId={selectedOptionId}
-            onSelect={handleSelectOption}
+            timeLimit={5}
             onNext={handleNextIdiom}
             currentIndex={currentIdiomIndex}
             totalWords={totalIdioms}

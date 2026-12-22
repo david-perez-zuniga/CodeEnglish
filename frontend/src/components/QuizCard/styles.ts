@@ -76,3 +76,23 @@ export const NextButton = styled.button`
   color: #fff;
   background: linear-gradient(135deg, #6366f1, #8b5cf6);
 `;
+
+export const TimerContainer = styled.div`
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+`;
+
+export const TimerBar = styled.div<{ $percentage: number; $isWarning: boolean }>`
+  height: 100%;
+  width: ${({ $percentage }) => $percentage}%;
+  background: ${({ $isWarning }) =>
+    $isWarning
+      ? 'linear-gradient(90deg, #ef4444, #f97316)'
+      : 'linear-gradient(90deg, #6366f1, #a855f7)'};
+  border-radius: 3px;
+  transition: width 0.1s linear, background 0.3s ease;
+`;

@@ -22,7 +22,6 @@ export const useSynonymsStudy = () => {
   const [allItems, setAllItems] = useState<SynonymData[]>([]);
   const [loading, setLoading] = useState(false);
   const [currentSynonymMode, setCurrentSynonymMode] = useState<'english' | 'spanish'>('english');
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchPages = async () => {
@@ -74,7 +73,6 @@ export const useSynonymsStudy = () => {
       setView('selection');
       setIsFlipped(false);
       setCurrentIndex(0);
-      setSelectedOptionId(null);
       setAllItems([]);
     } else {
       navigate('/dashboard');
@@ -109,7 +107,6 @@ export const useSynonymsStudy = () => {
       setView('study');
       setCurrentIndex(0);
       setIsFlipped(false);
-      setSelectedOptionId(null);
       setCurrentSynonymMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } catch (error) {
       console.error('Error fetching synonyms:', error);
@@ -121,7 +118,6 @@ export const useSynonymsStudy = () => {
   const handleFlip = () => setIsFlipped(!isFlipped);
 
   const handleNext = () => {
-    setSelectedOptionId(null);
     if (currentIndex < totalItems - 1) {
       setCurrentIndex(prev => prev + 1);
       setIsFlipped(false);
@@ -131,12 +127,7 @@ export const useSynonymsStudy = () => {
     }
   };
 
-  const handleSelectOption = (optionId: string) => {
-    setSelectedOptionId(optionId);
-    setTimeout(() => {
-      handleNext();
-    }, 2000);
-  };
+;
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleWritingAnswer = (_isCorrect: boolean, _isEnglish: boolean) => {
@@ -148,8 +139,7 @@ export const useSynonymsStudy = () => {
   return {
     view, selectedPages, studyMode, isFlipped, currentIndex,
     totalItems, currentItem, currentSynonymMode, writingAnswer,
-    prompt, promptLabel, quiz, selectedOptionId, handleSelectOption,
-    handleBack, togglePageSelection, handleStartStudy, handleFlip,
+    prompt, promptLabel, quiz, handleBack, togglePageSelection, handleStartStudy, handleFlip,
     handleNext, handleWritingAnswer, setStudyMode, pagesData, loading
   };
 };

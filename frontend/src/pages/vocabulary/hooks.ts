@@ -16,7 +16,6 @@ export const useVocabularyStudy = () => {
   const [words, setWords] = useState<Word[]>(mockWords);
   const [loading, setLoading] = useState(false);
   const [currentWordMode, setCurrentWordMode] = useState<'english' | 'spanish'>('english');
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
 
   const fetchVocabularyByPages = async (pageIds: number[]) => {
     setLoading(true);
@@ -113,7 +112,6 @@ export const useVocabularyStudy = () => {
     setView('study');
     setCurrentWordIndex(0);
     setIsFlipped(false);
-    setSelectedOptionId(null);
     setCurrentWordMode(Math.random() < 0.5 ? 'english' : 'spanish');
   };
 
@@ -125,7 +123,6 @@ export const useVocabularyStudy = () => {
     if (currentWordIndex < totalWords - 1) {
       setCurrentWordIndex(prev => prev + 1);
       setIsFlipped(false);
-      setSelectedOptionId(null);
       setCurrentWordMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } else {
       navigate('/dashboard');
@@ -142,13 +139,7 @@ export const useVocabularyStudy = () => {
     }, 1500);
   };
 
-  const handleSelectOption = (optionId: string) => {
-    if (selectedOptionId !== null) return;
-    setSelectedOptionId(optionId);
-    setTimeout(() => {
-      handleNextWord();
-    }, 2000);
-  };
+;
 
   return {
     view,
@@ -163,8 +154,6 @@ export const useVocabularyStudy = () => {
     prompt,
     promptLabel,
     quiz,
-    selectedOptionId,
-    handleSelectOption,
     handleBack,
     togglePage,
     startStudySession,
