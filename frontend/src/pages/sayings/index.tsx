@@ -44,6 +44,7 @@ import {
   PhaseBadge,
   ProgressInfo
 } from '../../components/StudyShared';
+import { WritingMode } from '../../components/WritingMode';
 import { useSayingsStudy } from './hooks';
 import { STUDY_MODES } from './constants';
 import { MeaningText, ExampleContainer, ExampleLabel, ExampleText, EmptyStateText } from './styles';
@@ -52,8 +53,8 @@ export const SayingsStudy = () => {
   const navigate = useNavigate();
   const {
     view, selectedPages, studyMode, revealed, currentIndex,
-    totalItems, currentItem, handleBack, togglePageSelection,
-    handleStartStudy, handleReveal, handleNext, setStudyMode,
+    totalItems, currentItem, writingAnswer, handleBack, togglePageSelection,
+    handleStartStudy, handleReveal, handleNext, handleWritingAnswer, setStudyMode,
     pagesData, loadingPages, loadingItems
   } = useSayingsStudy();
 
@@ -114,6 +115,16 @@ export const SayingsStudy = () => {
           <EmptyStateText>Loading sayings...</EmptyStateText>
         ) : totalItems === 0 ? (
           <EmptyStateText>No sayings available for the selected pages yet.</EmptyStateText>
+        ) : studyMode === 'writing' && currentItem ? (
+          <WritingMode
+            word={currentItem.saying}
+            meaning={currentItem.meaning}
+            answer={writingAnswer}
+            timeLimit={5}
+            onAnswer={handleWritingAnswer}
+            currentIndex={currentIndex}
+            totalWords={totalItems}
+          />
         ) : (
           <>
             <PhaseBadge>

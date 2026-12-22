@@ -21,6 +21,7 @@ export const useSayingsStudy = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loadingPages, setLoadingPages] = useState(true);
   const [loadingItems, setLoadingItems] = useState(false);
+  const [currentSayingMode, setCurrentSayingMode] = useState<'english' | 'spanish'>('english');
 
   useEffect(() => {
     const fetchPages = async () => {
@@ -48,6 +49,10 @@ export const useSayingsStudy = () => {
 
   const currentItem = allSayings[currentIndex];
   const totalItems = allSayings.length;
+
+  const writingAnswer = currentSayingMode === 'english'
+    ? currentItem?.saying ?? ''
+    : currentItem?.meaning ?? '';
 
   const handleBack = () => {
     if (view === 'study') {
@@ -89,6 +94,7 @@ export const useSayingsStudy = () => {
       setView('study');
       setCurrentIndex(0);
       setRevealed(false);
+      setCurrentSayingMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } catch (error) {
       console.error('Error fetching sayings:', error);
     } finally {
@@ -102,15 +108,24 @@ export const useSayingsStudy = () => {
     if (currentIndex < totalItems - 1) {
       setCurrentIndex(prev => prev + 1);
       setRevealed(false);
+      setCurrentSayingMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } else {
       navigate('/dashboard');
     }
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const handleWritingAnswer = (_isCorrect: boolean, _isEnglish: boolean) => {
+    setTimeout(() => {
+      handleNext();
+    }, 1500);
+  };
+
   return {
     view, selectedPages, studyMode, revealed, currentIndex,
-    totalItems, currentItem, handleBack, togglePageSelection,
-    handleStartStudy, handleReveal, handleNext, setStudyMode,
+    totalItems, currentItem, currentSayingMode, writingAnswer,
+    handleBack, togglePageSelection, handleStartStudy, handleReveal,
+    handleNext, handleWritingAnswer, setStudyMode,
     pagesData, loadingPages, loadingItems
   };
 };
