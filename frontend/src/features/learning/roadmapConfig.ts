@@ -31,7 +31,7 @@ export const PASS_MIN_CORRECT = Math.ceil(PASS_RATIO * SESSION_SIZE);
 export const ROADMAP_PHASES: RoadmapPhase[] = [
   {
     id: 1,
-    title: 'Cimientos',
+    title: 'Foundations',
     subtitle: 'Build the base: everyday words and places.',
     steps: [
       {
@@ -52,7 +52,7 @@ export const ROADMAP_PHASES: RoadmapPhase[] = [
   },
   {
     id: 2,
-    title: 'Acción',
+    title: 'Action',
     subtitle: 'Move into verbs and sentence building.',
     steps: [
       {
@@ -81,7 +81,7 @@ export const ROADMAP_PHASES: RoadmapPhase[] = [
   },
   {
     id: 3,
-    title: 'Conexión',
+    title: 'Connection',
     subtitle: 'Connect ideas with synonyms and expressions.',
     steps: [
       {
@@ -102,7 +102,7 @@ export const ROADMAP_PHASES: RoadmapPhase[] = [
   },
   {
     id: 4,
-    title: 'Producción',
+    title: 'Production',
     subtitle: 'Put everything together under pressure.',
     steps: [
       {
