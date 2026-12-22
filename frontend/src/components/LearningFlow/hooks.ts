@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import type { LearningModuleName, LearningWord, ModuleProgress } from '../../types/learning';
 import { API } from '../../utils/api';
 import { buildQuizOptions } from '../../utils/quiz';
@@ -16,7 +15,6 @@ export interface LearningItem {
 export const STUDY_MODES = ['flashcards', 'writing'] as const;
 
 export const useLearningFlow = (module: LearningModuleName) => {
-  const navigate = useNavigate();
   const [view, setView] = useState<ViewState>('entry');
   const [studyMode, setStudyMode] = useState<StudyMode>('flashcards');
   const [progress, setProgress] = useState<ModuleProgress | null>(null);
@@ -179,10 +177,6 @@ export const useLearningFlow = (module: LearningModuleName) => {
   };
 
   const handleBack = () => {
-    if (view === 'entry') {
-      navigate('/dashboard');
-      return;
-    }
     handleBackToModule();
   };
 

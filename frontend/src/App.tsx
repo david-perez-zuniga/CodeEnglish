@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Welcome } from './pages/Welcome';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
+import { DashboardLayout } from './components/DashboardLayout';
 import { Dashboard } from './pages/Dashboard';
 import { VocabularyStudy } from './pages/vocabulary';
 import { VerbsStudy } from './pages/verbs';
@@ -20,16 +21,18 @@ function App() {
         <Route path="/" element={<Welcome />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/dashboard/learning" element={<LearningPage />} />
-        <Route path="/dashboard/practice" element={<PracticeHub />} />
-        <Route path="/dashboard/vocabulary" element={<VocabularyStudy />} />
-        <Route path="/dashboard/verbs" element={<VerbsStudy />} />
-        <Route path="/dashboard/idioms" element={<IdiomsStudy />} />
-        <Route path="/dashboard/synonyms" element={<SynonymsStudy />} />
-        <Route path="/dashboard/sayings" element={<SayingsStudy />} />
-        <Route path="/dashboard/countries" element={<CountriesStudy />} />
-        <Route path="/dashboard/games" element={<GamesHub />} />
+        <Route path="/dashboard" element={<DashboardLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="learning" element={<LearningPage />} />
+          <Route path="practice" element={<PracticeHub />} />
+          <Route path="vocabulary" element={<VocabularyStudy />} />
+          <Route path="verbs" element={<VerbsStudy />} />
+          <Route path="idioms" element={<IdiomsStudy />} />
+          <Route path="synonyms" element={<SynonymsStudy />} />
+          <Route path="sayings" element={<SayingsStudy />} />
+          <Route path="countries" element={<CountriesStudy />} />
+          <Route path="games" element={<GamesHub />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

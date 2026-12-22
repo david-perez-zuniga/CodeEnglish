@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Gamepad2, Layers, Play, Swords, Timer, Trophy } from 'lucide-react';
+import { Gamepad2, Layers, Play, Swords, Timer, Trophy } from 'lucide-react';
 import { BossFightGame } from '../../components/BossFight/BossFightGame';
 import {
   BOSS_FIGHT_MODULE_LABELS,
@@ -34,7 +34,6 @@ import {
   ChoiceButton,
   ChoiceRow,
   Content,
-  DashboardLink,
   GameCard,
   GameDescription,
   GameGrid,
@@ -56,7 +55,6 @@ import {
   SetupBlock,
   SetupGrid,
   SetupLabel,
-  TopBar,
 } from './styles';
 
 type GamesView = 'hub' | 'rainType' | 'pairMatching' | 'bossFight';
@@ -126,13 +124,6 @@ export const GamesHub = () => {
   return (
     <GamesPage>
       <Content>
-        <TopBar>
-          <DashboardLink to="/dashboard">
-            <ArrowLeft size={18} />
-            Dashboard
-          </DashboardLink>
-        </TopBar>
-
         <PageHeading>
           <PageTitle>
             <span>Games</span>

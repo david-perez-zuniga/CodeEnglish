@@ -1,12 +1,10 @@
-import { useNavigate } from 'react-router-dom';
-import { BookOpen, Home, PenTool, Play, Shuffle } from 'lucide-react';
+import { BookOpen, PenTool, Play, Shuffle } from 'lucide-react';
 import {
   Container,
   BackgroundGlow,
   MainContent,
   TopBar,
   BackButton,
-  DashboardButton,
   HeaderTitle,
   Spacer,
   SelectionTitle,
@@ -35,7 +33,6 @@ export interface LearningFlowProps {
 }
 
 export const LearningFlow = ({ module, headerTitle, selectionTitle }: LearningFlowProps) => {
-  const navigate = useNavigate();
   const {
     view,
     studyMode,
@@ -73,12 +70,9 @@ export const LearningFlow = ({ module, headerTitle, selectionTitle }: LearningFl
 
       <TopBar>
         {view === 'entry' ? (
-          <DashboardButton onClick={() => navigate('/dashboard')}>
-            <Home size={18} />
-            Dashboard
-          </DashboardButton>
+          <Spacer />
         ) : (
-          <BackButton onClick={handleBack}>
+          <BackButton type="button" onClick={handleBack}>
             <BookOpen size={18} />
             Back
           </BackButton>

@@ -1,312 +1,23 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import styled, { keyframes } from 'styled-components';
-import { Dumbbell, Gamepad2, GraduationCap, LayoutDashboard, LogOut, Menu, User, X } from 'lucide-react';
+import { Dumbbell, Gamepad2, GraduationCap } from 'lucide-react';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(20px); }
   to { opacity: 1; transform: translateY(0); }
 `;
 
-const Container = styled.div`
-  height: 100vh;
+const DashboardContent = styled.div`
   width: 100%;
-  display: flex;
+  padding: 1.5rem 3rem;
   position: relative;
-  overflow: hidden;
-  background: #0f0f1a;
-`;
-
-/* --- MOBILE HEADER & OVERLAY --- */
-const MobileHeader = styled.div`
-  display: none;
-  
-  @media (max-width: 768px) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 1rem 1.5rem;
-    background: rgba(20, 20, 35, 0.8);
-    backdrop-filter: blur(20px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 80;
-  }
-`;
-
-const MobileLogo = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  
-  .icon {
-    width: 32px;
-    height: 32px;
-    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    color: white;
-    font-size: 0.9rem;
-  }
-  
-  h2 {
-    font-size: 1.1rem;
-    font-weight: 800;
-    color: white;
-    margin: 0;
-  }
-`;
-
-const IconButton = styled.button`
-  background: none;
-  border: none;
-  color: white;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.25rem;
-`;
-
-const Overlay = styled.div<{ $isOpen: boolean }>`
-  display: none;
-  
-  @media (max-width: 768px) {
-    display: block;
-    position: fixed;
-    top: 0;
-    left: 0; right: 0; bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(4px);
-    z-index: 90;
-    opacity: ${({ $isOpen }) => ($isOpen ? 1 : 0)};
-    pointer-events: ${({ $isOpen }) => ($isOpen ? 'auto' : 'none')};
-    transition: opacity 0.3s ease;
-  }
-`;
-
-/* --- SIDEBAR --- */
-const Sidebar = styled.nav<{ $isOpen: boolean }>`
-  width: 280px;
-  height: 100%;
-  background: rgba(20, 20, 35, 0.4);
-  backdrop-filter: blur(20px);
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  z-index: 100;
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
   @media (max-width: 1024px) {
-    width: 240px;
+    padding: 1.5rem;
   }
 
   @media (max-width: 768px) {
-    position: fixed;
-    top: 0; left: 0; bottom: 0;
-    background: rgba(20, 20, 35, 0.95);
-    transform: ${({ $isOpen }) => ($isOpen ? 'translateX(0)' : 'translateX(-100%)')};
-    box-shadow: ${({ $isOpen }) => ($isOpen ? '10px 0 30px rgba(0,0,0,0.5)' : 'none')};
-  }
-`;
-
-const LogoArea = styled.div`
-  padding: 2rem 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-`;
-
-const DesktopLogo = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-
-  .icon {
-    width: 40px;
-    height: 40px;
-    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    color: white;
-    font-size: 1.2rem;
-    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
-  }
-  
-  h2 {
-    font-size: 1.2rem;
-    font-weight: 800;
-    color: white;
-    margin: 0;
-  }
-`;
-
-const CloseButton = styled(IconButton)`
-  display: none;
-  @media (max-width: 768px) {
-    display: flex;
-    color: rgba(255, 255, 255, 0.6);
-    &:hover { color: white; }
-  }
-`;
-
-const MenuWrapper = styled.div`
-  flex: 1;
-  overflow-y: auto;
-  padding: 0 1rem;
-  
-  /* Ocultar barra en el sidebar también */
-  &::-webkit-scrollbar { display: none; }
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-`;
-
-const MenuList = styled.ul`
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-`;
-
-const MenuLink = styled(Link)`
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.8rem 1rem;
-  border-radius: 12px;
-  color: #94a3b8;
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-
-  svg {
-    width: 18px;
-    height: 18px;
-    color: currentColor;
-    transition: color 0.2s;
-  }
-
-  &:hover {
-    background: rgba(99, 102, 241, 0.1);
-    color: white;
-    transform: translateX(4px);
-  }
-`;
-
-const ProfileWidget = styled(Link)`
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  margin: 0 1rem 0.5rem 1rem;
-  padding: 0.8rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 16px;
-  text-decoration: none;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(99, 102, 241, 0.3);
-  }
-`;
-
-const Avatar = styled.div`
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #2a2a35;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #94a3b8;
-  overflow: hidden;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-`;
-
-const ProfileInfo = styled.div`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-
-  strong {
-    color: white;
-    font-size: 0.9rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  span {
-    color: #6366f1;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-`;
-
-const LogoutWrapper = styled.div`
-  padding: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-`;
-
-const LogoutButton = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.8rem 1rem;
-  border-radius: 12px;
-  color: #ef4444;
-  background: transparent;
-  border: none;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  width: 100%;
-  transition: all 0.2s;
-
-  svg { width: 18px; height: 18px; }
-  &:hover { background: rgba(239, 68, 68, 0.1); }
-`;
-
-/* --- MAIN CONTENT --- */
-const MainContent = styled.main`
-  flex: 1;
-  height: 100%;
-  padding: 1.5rem 3rem;
-  overflow-y: auto;
-  position: relative;
-
-  /* AQUÍ ESTÁ EL TRUCO PARA OCULTAR EL SCROLLBAR */
-  &::-webkit-scrollbar {
-    display: none; /* Chrome, Safari, Opera */
-  }
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
-
-  @media (max-width: 1024px) { 
-    padding: 1.5rem; 
-  }
-  
-  @media (max-width: 768px) { 
-    padding: 5rem 1.5rem 1.5rem 1.5rem; 
+    padding: 1.25rem 1rem;
   }
 `;
 
@@ -437,14 +148,6 @@ const PillarButton = styled(Link)`
   }
 `;
 
-// Navegación principal: 3 pilares (Learning, Practice, Games) + Dashboard.
-const navItems = [
-  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/dashboard/learning', label: 'Learning', icon: GraduationCap },
-  { path: '/dashboard/practice', label: 'Practice', icon: Dumbbell },
-  { path: '/dashboard/games', label: 'Games', icon: Gamepad2 },
-];
-
 // Tarjetas grandes del dashboard, una por pilar.
 const pillarCards = [
   {
@@ -471,86 +174,24 @@ const pillarCards = [
 ];
 
 export const Dashboard = () => {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const navigate = useNavigate();
-
-  const handleLogout = () => navigate('/');
-  const toggleMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
-
   return (
-    <Container>
-      <MobileHeader>
-        <MobileLogo>
-          <div className="icon">CE</div>
-          <h2>CodeEnglish</h2>
-        </MobileLogo>
-        <IconButton onClick={toggleMenu}>
-          <Menu size={28} />
-        </IconButton>
-      </MobileHeader>
+    <DashboardContent>
+      <BackgroundGlow />
+      <Header>
+        <Greeting>CodeEnglish Dashboard</Greeting>
+        <SubGreeting>Choose your path: learn, practice or play</SubGreeting>
+      </Header>
 
-      <Overlay $isOpen={isMobileMenuOpen} onClick={() => setIsMobileMenuOpen(false)} />
-
-      <Sidebar $isOpen={isMobileMenuOpen}>
-        <LogoArea>
-          <DesktopLogo>
-            <div className="icon">CE</div>
-            <h2>CodeEnglish</h2>
-          </DesktopLogo>
-          <CloseButton onClick={() => setIsMobileMenuOpen(false)}>
-            <X size={24} />
-          </CloseButton>
-        </LogoArea>
-        <MenuWrapper>
-          <MenuList>
-            {navItems.map((item) => (
-              <li key={item.path}>
-                <MenuLink to={item.path} onClick={() => setIsMobileMenuOpen(false)}>
-                  <item.icon />
-                  {item.label}
-                </MenuLink>
-              </li>
-            ))}
-          </MenuList>
-        </MenuWrapper>
-        
-        {/* TEXTO DE PERFIL EN INGLÉS */}
-        <ProfileWidget to="/dashboard/profile" onClick={() => setIsMobileMenuOpen(false)}>
-          <Avatar>
-            <User size={20} />
-          </Avatar>
-          <ProfileInfo>
-            <strong>Developer</strong>
-            <span>View profile & progress</span>
-          </ProfileInfo>
-        </ProfileWidget>
-
-        <LogoutWrapper>
-          <LogoutButton onClick={handleLogout}>
-            <LogOut />
-            Log Out
-          </LogoutButton>
-        </LogoutWrapper>
-      </Sidebar>
-
-      <MainContent>
-        <BackgroundGlow />
-        <Header>
-          <Greeting>CodeEnglish Dashboard</Greeting>
-          <SubGreeting>Choose your path: learn, practice or play</SubGreeting>
-        </Header>
-
-        <PillarGrid>
-          {pillarCards.map((item) => (
-            <PillarCard key={`pillar-${item.path}`}>
-              <PillarIcon><item.icon /></PillarIcon>
-              <PillarTitle>{item.label}</PillarTitle>
-              <PillarDesc>{item.desc}</PillarDesc>
-              <PillarButton to={item.path}>{item.cta}</PillarButton>
-            </PillarCard>
-          ))}
-        </PillarGrid>
-      </MainContent>
-    </Container>
+      <PillarGrid>
+        {pillarCards.map((item) => (
+          <PillarCard key={`pillar-${item.path}`}>
+            <PillarIcon><item.icon /></PillarIcon>
+            <PillarTitle>{item.label}</PillarTitle>
+            <PillarDesc>{item.desc}</PillarDesc>
+            <PillarButton to={item.path}>{item.cta}</PillarButton>
+          </PillarCard>
+        ))}
+      </PillarGrid>
+    </DashboardContent>
   );
 };

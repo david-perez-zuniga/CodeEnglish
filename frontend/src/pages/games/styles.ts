@@ -1,5 +1,4 @@
 import styled, { keyframes } from 'styled-components';
-import { Link } from 'react-router-dom';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(16px); }
@@ -7,7 +6,7 @@ const fadeIn = keyframes`
 `;
 
 export const GamesPage = styled.div`
-  min-height: 100vh;
+  min-height: 100%;
   width: 100%;
   position: relative;
   overflow-x: hidden;
@@ -18,6 +17,10 @@ export const GamesPage = styled.div`
     radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 42%),
     radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.14), transparent 46%),
     #0f0f1a;
+
+  @media (max-width: 1024px) {
+    padding: 1.5rem 1.25rem 2.5rem;
+  }
 
   @media (max-width: 768px) {
     padding: 1.25rem 1rem 2.5rem;
@@ -33,35 +36,6 @@ export const Content = styled.main`
   position: relative;
   z-index: 1;
   animation: ${fadeIn} 0.55s ease-out;
-`;
-
-export const TopBar = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-`;
-
-export const DashboardLink = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.7rem 1rem;
-  border-radius: 12px;
-  background: rgba(99, 102, 241, 0.14);
-  border: 1px solid rgba(99, 102, 241, 0.32);
-  color: #a5b4fc;
-  font-size: 0.88rem;
-  font-weight: 700;
-  text-decoration: none;
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: rgba(99, 102, 241, 0.25);
-    color: white;
-    transform: translateX(-2px);
-  }
 `;
 
 export const PageHeading = styled.div`

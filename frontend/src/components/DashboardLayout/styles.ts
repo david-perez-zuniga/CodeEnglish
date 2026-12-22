@@ -1,0 +1,341 @@
+import styled from 'styled-components';
+import { Link, NavLink } from 'react-router-dom';
+
+export const LayoutRoot = styled.div`
+  --sidebar-width: 240px;
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  background: #0f0f1a;
+
+  @media (max-width: 1024px) {
+    --sidebar-width: 200px;
+  }
+
+  @media (max-width: 768px) {
+    --sidebar-width: 72px;
+  }
+`;
+
+export const Sidebar = styled.nav`
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  height: 100vh;
+  background: rgba(20, 20, 35, 0.4);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  overflow-y: auto;
+  transition: width 0.25s ease;
+
+  &::-webkit-scrollbar { display: none; }
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+`;
+
+export const LogoArea = styled.div`
+  flex-shrink: 0;
+  padding: 2rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  @media (max-width: 1024px) {
+    padding: 1.5rem 1rem;
+  }
+
+  @media (max-width: 768px) {
+    padding: 1.25rem 0.5rem;
+    justify-content: center;
+  }
+`;
+
+export const DesktopLogo = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+
+  .icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: white;
+    font-size: 1.2rem;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+  }
+
+  h2 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: white;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 1024px) {
+    gap: 0.75rem;
+
+    .icon {
+      width: 36px;
+      height: 36px;
+      font-size: 1.05rem;
+    }
+
+    h2 {
+      font-size: 1.05rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    justify-content: center;
+
+    .brand {
+      display: none;
+    }
+  }
+`;
+
+export const MenuWrapper = styled.div`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 1rem;
+
+  &::-webkit-scrollbar { display: none; }
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  @media (max-width: 1024px) {
+    padding: 0 0.75rem;
+  }
+
+  @media (max-width: 768px) {
+    padding: 0 0.5rem;
+  }
+`;
+
+export const MenuList = styled.ul`
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+`;
+
+export const MenuLink = styled(NavLink)`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  color: #94a3b8;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: currentColor;
+    transition: color 0.2s;
+  }
+
+  &:hover {
+    background: rgba(99, 102, 241, 0.1);
+    color: white;
+    transform: translateX(4px);
+  }
+
+  &.active {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(168, 85, 247, 0.18));
+    border-color: rgba(168, 85, 247, 0.45);
+    color: white;
+    box-shadow: 0 0 18px -6px rgba(168, 85, 247, 0.8);
+  }
+
+  @media (max-width: 1024px) {
+    gap: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 768px) {
+    justify-content: center;
+    gap: 0;
+    padding: 0.8rem 0.5rem;
+
+    .nav-label {
+      display: none;
+    }
+
+    &:hover {
+      transform: none;
+    }
+  }
+`;
+
+export const ProfileWidget = styled(Link)`
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 1rem 0.5rem 1rem;
+  padding: 0.8rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 16px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(99, 102, 241, 0.3);
+  }
+
+  @media (max-width: 1024px) {
+    margin: 0 0.75rem 0.5rem 0.75rem;
+    padding: 0.65rem;
+    gap: 0.6rem;
+  }
+
+  @media (max-width: 768px) {
+    margin: 0 0.5rem 0.5rem 0.5rem;
+    padding: 0.5rem;
+    justify-content: center;
+  }
+`;
+
+export const Avatar = styled.div`
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #2a2a35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (max-width: 768px) {
+    width: 36px;
+    height: 36px;
+  }
+`;
+
+export const ProfileInfo = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  strong {
+    color: white;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  span {
+    color: #6366f1;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 768px) {
+    display: none;
+  }
+`;
+
+export const LogoutWrapper = styled.div`
+  flex-shrink: 0;
+  padding: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+
+  @media (max-width: 1024px) {
+    padding: 0.75rem;
+  }
+
+  @media (max-width: 768px) {
+    padding: 0.75rem 0.5rem;
+  }
+`;
+
+export const LogoutButton = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  color: #ef4444;
+  background: transparent;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  transition: all 0.2s;
+
+  svg { width: 18px; height: 18px; flex-shrink: 0; }
+  &:hover { background: rgba(239, 68, 68, 0.1); }
+
+  @media (max-width: 1024px) {
+    gap: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 768px) {
+    justify-content: center;
+    gap: 0;
+    padding: 0.75rem 0.5rem;
+
+    .logout-label {
+      display: none;
+    }
+  }
+`;
+
+export const MainArea = styled.main`
+  margin-left: var(--sidebar-width);
+  flex: 1;
+  min-width: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  background: #0f0f1a;
+  transition: margin-left 0.25s ease;
+
+  &::-webkit-scrollbar { display: none; }
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+`;

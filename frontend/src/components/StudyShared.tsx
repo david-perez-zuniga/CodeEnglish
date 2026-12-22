@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import styled, { keyframes, css } from 'styled-components';
 import { 
-  BookOpen, Home, CheckCircle2, Play, Shuffle, Mic, PenTool, 
+  CheckCircle2, Play, Shuffle, Mic, PenTool, 
   Volume2, X, Check
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -17,7 +17,7 @@ export const slideUp = keyframes`
 `;
 
 export const Container = styled.div`
-  min-height: 100vh;
+  min-height: 100%;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -44,24 +44,40 @@ export const MainContent = styled.main`
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 2rem;
+  padding: 2rem 2rem 120px;
   position: relative;
-  padding-bottom: 120px;
   overflow-y: auto;
   width: 100%;
   
   &::-webkit-scrollbar { display: none; }
   -ms-overflow-style: none;
   scrollbar-width: none;
+
+  @media (max-width: 1024px) {
+    padding: 1.5rem 1.5rem 110px;
+  }
+
+  @media (max-width: 768px) {
+    padding: 1.25rem 1rem 110px;
+  }
 `;
 
 export const TopBar = styled.header`
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   padding: 1.5rem 2rem;
   position: relative;
   z-index: 10;
+
+  @media (max-width: 1024px) {
+    padding: 1.25rem 1.5rem;
+  }
+
+  @media (max-width: 768px) {
+    padding: 1rem;
+  }
 `;
 
 export const BackButton = styled.button`
@@ -82,26 +98,6 @@ export const BackButton = styled.button`
     background: rgba(168, 85, 247, 0.25);
     color: white;
     transform: translateX(-2px);
-  }
-`;
-
-export const DashboardButton = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
-  background: rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(99, 102, 241, 0.3);
-  color: #818cf8;
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  cursor: pointer;
-
-  &:hover {
-    background: rgba(99, 102, 241, 0.25);
-    color: white;
   }
 `;
 
@@ -443,35 +439,6 @@ export const ProgressInfo = styled.div`
 // ============================================
 // COMPONENTES GENÉRICOS REUTILIZABLES
 // ============================================
-
-interface GenericTopBarProps {
-  view: 'selection' | 'study';
-  icon: LucideIcon;
-  title: string;
-  onBack: () => void;
-  onGoToDashboard: () => void;
-}
-
-export const GenericTopBar = ({ view, icon: Icon, title, onBack, onGoToDashboard }: GenericTopBarProps) => (
-  <TopBar>
-    {view === 'study' ? (
-      <BackButton onClick={onBack}>
-        <BookOpen size={18} />
-        Pages
-      </BackButton>
-    ) : (
-      <DashboardButton onClick={onGoToDashboard}>
-        <Home size={18} />
-        Dashboard
-      </DashboardButton>
-    )}
-    <HeaderTitle>
-      <Icon size={20} />
-      {title}
-    </HeaderTitle>
-    <Spacer />
-  </TopBar>
-);
 
 interface GenericSelectionProps {
   pages: { id: string | number; title?: string; subtitle?: string; num?: number; pageNumber?: number; desc?: string }[];

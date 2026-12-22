@@ -4,7 +4,6 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
-  Home,
   Lock,
   Play,
   Sparkles,
@@ -12,7 +11,6 @@ import {
 import {
   BackgroundGlow,
   Container,
-  DashboardButton,
   HeaderTitle,
   MainContent,
   SelectionSubtitle,
@@ -141,10 +139,7 @@ export const LearningRoadmap = () => {
       <BackgroundGlow />
 
       <TopBar>
-        <DashboardButton type="button" onClick={() => navigate('/dashboard')}>
-          <Home size={18} />
-          Dashboard
-        </DashboardButton>
+        <Spacer />
         <HeaderTitle>
           <BookOpen size={20} />
           Learning Roadmap

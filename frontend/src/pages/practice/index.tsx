@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
   Dumbbell,
   Globe,
-  Home,
   Layers,
   Lock,
   MessageCircle,
@@ -18,7 +16,6 @@ import { GlobalProgressBar } from '../../components/GlobalProgressBar';
 import {
   BackgroundGlow,
   Container,
-  DashboardButton,
   HeaderTitle,
   MainContent,
   SelectionSubtitle,
@@ -158,17 +155,12 @@ const ModuleProgressSummary = ({ module }: { module: LearningModuleName }) => {
 };
 
 export const PracticeHub = () => {
-  const navigate = useNavigate();
-
   return (
     <Container>
       <BackgroundGlow />
 
       <TopBar>
-        <DashboardButton type="button" onClick={() => navigate('/dashboard')}>
-          <Home size={18} />
-          Dashboard
-        </DashboardButton>
+        <Spacer />
         <HeaderTitle>
           <Dumbbell size={20} />
           Practice
