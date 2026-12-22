@@ -1,20 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ViewState, StudyMode, Word, Page, PageApiItem, VocabularyApiItem } from './types';
 import { mockWords, pageTitle } from './constants';
 import { API } from '../../utils/api';
+import { buildQuizOptions } from '../../utils/quiz';
 
 export const useVocabularyStudy = () => {
   const navigate = useNavigate();
   const [view, setView] = useState<ViewState>('selection');
   const [pages, setPages] = useState<Page[]>([]);
   const [selectedPages, setSelectedPages] = useState<number[]>([]);
-  const [studyMode, setStudyMode] = useState<StudyMode>('mixed');
+  const [studyMode, setStudyMode] = useState<StudyMode>('flashcards');
   const [isFlipped, setIsFlipped] = useState(false);
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
   const [words, setWords] = useState<Word[]>(mockWords);
   const [loading, setLoading] = useState(false);
   const [currentWordMode, setCurrentWordMode] = useState<'english' | 'spanish'>('english');
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
 
   const fetchVocabularyByPages = async (pageIds: number[]) => {
     setLoading(true);
@@ -69,6 +71,24 @@ export const useVocabularyStudy = () => {
   const currentWord = words[currentWordIndex];
   const totalWords = words.length;
 
+  const askEnglish = currentWordMode === 'english';
+  const prompt = currentWord
+    ? (askEnglish ? currentWord.word : currentWord.translation)
+    : '';
+  const promptLabel = askEnglish ? 'English → Spanish' : 'Spanish → English';
+
+  const quiz = useMemo(() => {
+    if (!currentWord) return null;
+    const pool = words.map((it, i) => ({
+      id: `opt-${i}`,
+      label: askEnglish ? it.translation : it.word,
+    }));
+    return buildQuizOptions(
+      { id: 'correct', label: askEnglish ? currentWord.translation : currentWord.word },
+      pool,
+    );
+  }, [currentWord, askEnglish, words]);
+
   const handleBack = () => {
     if (view === 'study') {
       setView('selection');
@@ -93,6 +113,7 @@ export const useVocabularyStudy = () => {
     setView('study');
     setCurrentWordIndex(0);
     setIsFlipped(false);
+    setSelectedOptionId(null);
     setCurrentWordMode(Math.random() < 0.5 ? 'english' : 'spanish');
   };
 
@@ -104,6 +125,7 @@ export const useVocabularyStudy = () => {
     if (currentWordIndex < totalWords - 1) {
       setCurrentWordIndex(prev => prev + 1);
       setIsFlipped(false);
+      setSelectedOptionId(null);
       setCurrentWordMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } else {
       navigate('/dashboard');
@@ -120,6 +142,14 @@ export const useVocabularyStudy = () => {
     }, 1500);
   };
 
+  const handleSelectOption = (optionId: string) => {
+    if (selectedOptionId !== null) return;
+    setSelectedOptionId(optionId);
+    setTimeout(() => {
+      handleNextWord();
+    }, 2000);
+  };
+
   return {
     view,
     pages,
@@ -130,6 +160,11 @@ export const useVocabularyStudy = () => {
     totalWords,
     currentWord,
     currentWordMode,
+    prompt,
+    promptLabel,
+    quiz,
+    selectedOptionId,
+    handleSelectOption,
     handleBack,
     togglePage,
     startStudySession,

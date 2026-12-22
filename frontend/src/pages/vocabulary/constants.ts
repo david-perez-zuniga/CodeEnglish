@@ -17,4 +17,4 @@ export const mockWords: Word[] = [
   { id: 4, word: 'Variable', translation: 'Variable', example: 'Declare a variable before using it.' },
 ];
 
-export const STUDY_MODES = ['mixed', 'speaking', 'writing'] as const;
+export const STUDY_MODES = ['flashcards', 'speaking', 'writing'] as const;

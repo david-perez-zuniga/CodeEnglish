@@ -47,6 +47,7 @@ import { useVocabularyStudy } from './hooks';
 import { STUDY_MODES } from './constants';
 import { TranslationText } from './styles';
 import { WritingMode } from '../../components/WritingMode';
+import { QuizCard } from '../../components/QuizCard';
 
 export const VocabularyStudy = () => {
   const navigate = useNavigate();
@@ -60,6 +61,11 @@ export const VocabularyStudy = () => {
     totalWords,
     currentWord,
     currentWordMode,
+    prompt,
+    promptLabel,
+    quiz,
+    selectedOptionId,
+    handleSelectOption,
     handleBack,
     togglePage,
     startStudySession,
@@ -67,6 +73,7 @@ export const VocabularyStudy = () => {
     handleGotIt,
     handleReviewLater,
     handleWritingAnswer,
+    handleNextWord: handleNext,
     setStudyMode,
   } = useVocabularyStudy();
 
@@ -83,6 +90,22 @@ export const VocabularyStudy = () => {
           answer={writingAnswer}
           timeLimit={5}
           onAnswer={handleWritingAnswer}
+          currentIndex={currentWordIndex}
+          totalWords={totalWords}
+        />
+      );
+    }
+
+    if (studyMode === 'flashcards' && currentWord && quiz) {
+      return (
+        <QuizCard
+          prompt={prompt}
+          promptLabel={promptLabel}
+          options={quiz.options}
+          correctId={quiz.correctId}
+          selectedId={selectedOptionId}
+          onSelect={handleSelectOption}
+          onNext={handleNext}
           currentIndex={currentWordIndex}
           totalWords={totalWords}
         />
@@ -200,7 +223,7 @@ export const VocabularyStudy = () => {
                 $active={studyMode === mode} 
                 onClick={() => setStudyMode(mode)}
               >
-                {mode === 'mixed' && <Shuffle size={16} />}
+                {mode === 'flashcards' && <Shuffle size={16} />}
                 {mode === 'speaking' && <Mic size={16} />}
                 {mode === 'writing' && <PenTool size={16} />}
                 {mode.charAt(0).toUpperCase() + mode.slice(1)}

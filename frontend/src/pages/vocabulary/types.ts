@@ -1,4 +1,4 @@
-export type StudyMode = 'mixed' | 'speaking' | 'writing';
+export type StudyMode = 'flashcards' | 'speaking' | 'writing';
 export type ViewState = 'selection' | 'study';
 
 export interface Word {
