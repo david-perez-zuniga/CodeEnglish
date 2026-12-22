@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     algorithm: str
     access_token_expire_minutes: int
     log_level: str = "INFO"
+    # Orígenes extra permitidos por CORS, separados por coma (ej. el túnel de
+    # Cloudflare del frontend). Los tres orígenes de siempre se mantienen.
+    extra_cors_origins: str = ""
+    # Regex opcional para orígenes dinámicos (ej. https://.*\.trycloudflare\.com)
+    cors_origin_regex: str = r"https://.*\.trycloudflare\.com"
 
 
 settings = Settings()

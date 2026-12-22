@@ -1,4 +1,20 @@
-const BASE = import.meta.env.VITE_URL_BACKEND || 'http://localhost:8000';
+// Base de las llamadas a la API.
+// - En local usa http://localhost:8000 por defecto (o VITE_URL_BACKEND si está definido).
+// - Si la página se abre desde un host público (ej. túnel de Cloudflare) y
+//   VITE_URL_BACKEND apunta a localhost, se usan URLs relativas /api/* que Vite
+//   proxya al backend local (ver vite.config.ts): así funciona por el túnel sin
+//   CORS ni segundo túnel y sin tocar la configuración local.
+// - Si VITE_URL_BACKEND es una URL pública, se usa tal cual.
+const ENV_BASE = (import.meta.env.VITE_URL_BACKEND ?? '').replace(/\/$/, '');
+const IS_LOCAL_PAGE =
+  typeof window === 'undefined' ||
+  window.location.hostname === 'localhost' ||
+  window.location.hostname === '127.0.0.1';
+const ENV_IS_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(ENV_BASE);
+
+const BASE = ENV_BASE === ''
+  ? (IS_LOCAL_PAGE ? 'http://localhost:8000' : '')
+  : (ENV_IS_LOCAL && !IS_LOCAL_PAGE ? '' : ENV_BASE);
 
 export const API = {
   vocabulary: {
