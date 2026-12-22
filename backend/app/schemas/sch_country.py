@@ -17,14 +17,14 @@ class CountryResponse(BaseModel):
 # Esquema para crear
 class CountryCreate(BaseModel):
     pages_id: int
-    country: str = Field(max_length=30)
-    adjective: str = Field(max_length=30)
-    person: str = Field(max_length=30)
+    country: str = Field(max_length=60)
+    adjective: str = Field(max_length=60)
+    person: str = Field(max_length=60)
 
 
 # Esquema para actualizar
 class CountryUpdate(BaseModel):
     pages_id: int | None = Field(default=None)
-    country: str | None = Field(default=None, max_length=30)
-    adjective: str | None = Field(default=None, max_length=30)
-    person: str | None = Field(default=None, max_length=30)
+    country: str | None = Field(default=None, max_length=60)
+    adjective: str | None = Field(default=None, max_length=60)
+    person: str | None = Field(default=None, max_length=60)

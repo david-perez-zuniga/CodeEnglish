@@ -15,7 +15,7 @@ class Country(Base):
     __tablename__ = "countries"
     id: Mapped[int] = mapped_column(primary_key=True)
     pages_id: Mapped[int] = mapped_column(ForeignKey("pages.id"))
-    country: Mapped[str] = mapped_column(String(30), index=True, nullable=False)
-    adjective: Mapped[str] = mapped_column(String(30), nullable=False)
-    person: Mapped[str] = mapped_column(String(30), nullable=False)
+    country: Mapped[str] = mapped_column(String(60), index=True, nullable=False)
+    adjective: Mapped[str] = mapped_column(String(60), nullable=False)
+    person: Mapped[str] = mapped_column(String(60), nullable=False)
     page: Mapped["Page"] = relationship(back_populates="countries")

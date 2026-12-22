@@ -15,7 +15,7 @@ class Saying(Base):
     __tablename__ = "sayings"
     id: Mapped[int] = mapped_column(primary_key=True)
     pages_id: Mapped[int] = mapped_column(ForeignKey("pages.id"))
-    saying: Mapped[str] = mapped_column(String(45), index=True, nullable=False)
+    saying: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
     meaning: Mapped[str] = mapped_column(String(255), nullable=False)
     example: Mapped[str] = mapped_column(String(255), nullable=False)
     page: Mapped["Page"] = relationship(back_populates="sayings")

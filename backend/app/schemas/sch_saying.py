@@ -17,7 +17,7 @@ class SayingResponse(BaseModel):
 # Esquema para crear
 class SayingCreate(BaseModel):
     pages_id: int
-    saying: str = Field(max_length=45)
+    saying: str = Field(max_length=100)
     meaning: str = Field(max_length=255)
     example: str = Field(max_length=255)
 
@@ -25,6 +25,6 @@ class SayingCreate(BaseModel):
 # Esquema para actualizar
 class SayingUpdate(BaseModel):
     pages_id: int | None = Field(default=None)
-    saying: str | None = Field(default=None, max_length=45)
+    saying: str | None = Field(default=None, max_length=100)
     meaning: str | None = Field(default=None, max_length=255)
     example: str | None = Field(default=None, max_length=255)

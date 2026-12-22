@@ -114,3 +114,28 @@ def test_delete_saying_fail(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Saying no encontrado"
+
+
+# Función test de límite de longitud de saying alineado al modelo (100)
+def test_create_saying_long_saying(client):
+
+    payload = {
+        "pages_id": 1,
+        "saying": "s" * 100,
+        "meaning": "Significado largo",
+        "example": "Example with a long saying"
+    }
+
+    response = client.post("/api/rt_sayings/create_saying", json=payload)
+
+    assert response.status_code == 201
+    assert response.json()["saying"] == "s" * 100
+
+    payload_excedido = {**payload, "saying": "s" * 101}
+    response_excedido = client.post("/api/rt_sayings/create_saying", json=payload_excedido)
+
+    assert response_excedido.status_code == 422
+    assert "detail" in response_excedido.json()
+
+    response_verificar = client.get("/api/rt_sayings/saying/1")
+    assert len(response_verificar.json()) == 1

@@ -112,3 +112,30 @@ def test_delete_country_fail(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Country no encontrado"
+
+# Función test de límites de longitud de country alineados al modelo (60)
+def test_create_country_long_values(client):
+
+    payload = {
+        "pages_id": 1,
+        "country": "c" * 60,
+        "adjective": "a" * 60,
+        "person": "p" * 60
+    }
+
+    response = client.post("/api/rt_countries/create_country", json=payload)
+
+    assert response.status_code == 201
+    data = response.json()
+    assert data["country"] == "c" * 60
+    assert data["adjective"] == "a" * 60
+    assert data["person"] == "p" * 60
+
+    payload_excedido = {**payload, "country": "c" * 61}
+    response_excedido = client.post("/api/rt_countries/create_country", json=payload_excedido)
+
+    assert response_excedido.status_code == 422
+    assert "detail" in response_excedido.json()
+
+    response_verificar = client.get("/api/rt_countries/country/1")
+    assert len(response_verificar.json()) == 1
