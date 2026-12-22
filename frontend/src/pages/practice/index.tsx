@@ -1,0 +1,235 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  BookOpen,
+  Dumbbell,
+  Globe,
+  Home,
+  Layers,
+  Lock,
+  MessageCircle,
+  PencilLine,
+  Quote,
+  Zap,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { GlobalProgressBar } from '../../components/GlobalProgressBar';
+import {
+  BackgroundGlow,
+  Container,
+  DashboardButton,
+  HeaderTitle,
+  MainContent,
+  SelectionSubtitle,
+  SelectionTitle,
+  Spacer,
+  TopBar,
+} from '../../components/StudyShared';
+import type { LearningModuleName, ModuleProgress } from '../../types/learning';
+import { API } from '../../utils/api';
+import {
+  CardAction,
+  ComingSoonBadge,
+  ModuleCard,
+  ModuleCardStatic,
+  ModuleDesc,
+  ModuleFooter,
+  ModuleGrid,
+  ModuleIcon,
+  ModuleTitle,
+  ModuleTop,
+  PageContent,
+  StatusText,
+} from './styles';
+
+interface PracticeModuleConfig {
+  key: string;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  path: string | null;
+  module: LearningModuleName | null;
+}
+
+const PRACTICE_MODULES: PracticeModuleConfig[] = [
+  {
+    key: 'vocabulary',
+    label: 'Vocabulary',
+    description: 'Build a solid foundation with the essential words of each unit.',
+    icon: BookOpen,
+    path: '/dashboard/vocabulary',
+    module: 'vocabulary',
+  },
+  {
+    key: 'idioms',
+    label: 'Idioms',
+    description: 'Understand real English through the most common idiomatic expressions.',
+    icon: MessageCircle,
+    path: '/dashboard/idioms',
+    module: 'idioms',
+  },
+  {
+    key: 'grammar',
+    label: 'Grammar',
+    description: 'Sentence structure and clear grammar rules.',
+    icon: PencilLine,
+    path: null,
+    module: null,
+  },
+  {
+    key: 'verbs',
+    label: 'Regular & Irregular Verbs',
+    description: 'Practice and memorize key verb conjugations for fluency.',
+    icon: Zap,
+    path: '/dashboard/verbs',
+    module: 'verbs',
+  },
+  {
+    key: 'sayings',
+    label: 'Sayings',
+    description: 'Connect with the language culture through popular sayings and proverbs.',
+    icon: Quote,
+    path: '/dashboard/sayings',
+    module: 'sayings',
+  },
+  {
+    key: 'countries',
+    label: 'Countries & Nationalities',
+    description: 'Explore countries, origins and nationalities.',
+    icon: Globe,
+    path: '/dashboard/countries',
+    module: 'countries',
+  },
+  {
+    key: 'synonyms',
+    label: 'Synonyms',
+    description: 'Enrich your lexicon with word alternatives and nuances.',
+    icon: Layers,
+    path: '/dashboard/synonyms',
+    module: 'synonyms',
+  },
+];
+
+type ProgressStatus = 'loading' | 'ready' | 'error';
+
+const ModuleProgressSummary = ({ module }: { module: LearningModuleName }) => {
+  const [progress, setProgress] = useState<ModuleProgress | null>(null);
+  const [status, setStatus] = useState<ProgressStatus>('loading');
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      try {
+        const response = await fetch(API.learning.progress(module));
+        if (!response.ok) {
+          throw new Error(`Progress request failed with status ${response.status}`);
+        }
+        const data: ModuleProgress = await response.json();
+        if (cancelled) return;
+        setProgress(data);
+        setStatus('ready');
+      } catch (error) {
+        if (cancelled) return;
+        console.error(`Error fetching ${module} progress:`, error);
+        setProgress(null);
+        setStatus('error');
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [module]);
+
+  if (status === 'loading') return <StatusText>Loading progress...</StatusText>;
+  if (status === 'error' || !progress) return <StatusText>Progress unavailable right now.</StatusText>;
+  if (progress.total_words === 0) return <StatusText>No words available yet.</StatusText>;
+
+  return (
+    <GlobalProgressBar
+      totalWords={progress.total_words}
+      masteredCount={progress.mastered_count}
+      learningCount={progress.learning_count}
+      learningPercentage={progress.learning_percentage}
+      masteredPercentage={progress.mastered_percentage}
+    />
+  );
+};
+
+export const PracticeHub = () => {
+  const navigate = useNavigate();
+
+  return (
+    <Container>
+      <BackgroundGlow />
+
+      <TopBar>
+        <DashboardButton type="button" onClick={() => navigate('/dashboard')}>
+          <Home size={18} />
+          Dashboard
+        </DashboardButton>
+        <HeaderTitle>
+          <Dumbbell size={20} />
+          Practice
+        </HeaderTitle>
+        <Spacer />
+      </TopBar>
+
+      <MainContent>
+        <PageContent>
+          <SelectionTitle>Practice Modules</SelectionTitle>
+          <SelectionSubtitle>
+            Jump straight into any module. Flashcards and Writing modes are available inside each one.
+          </SelectionSubtitle>
+
+          <ModuleGrid>
+            {PRACTICE_MODULES.map((item) => {
+              const Icon = item.icon;
+              const body = (
+                <>
+                  <ModuleTop>
+                    <ModuleIcon>
+                      <Icon size={20} />
+                    </ModuleIcon>
+                    {item.module === null && (
+                      <ComingSoonBadge>
+                        <Lock size={12} />
+                        Coming Soon
+                      </ComingSoonBadge>
+                    )}
+                  </ModuleTop>
+
+                  <ModuleTitle>{item.label}</ModuleTitle>
+                  <ModuleDesc>{item.description}</ModuleDesc>
+
+                  <ModuleFooter>
+                    {item.module !== null ? (
+                      <>
+                        <ModuleProgressSummary module={item.module} />
+                        <CardAction>
+                          Open Module
+                          <ArrowRight size={16} />
+                        </CardAction>
+                      </>
+                    ) : (
+                      <StatusText>Grammar rules are on the way. Coming soon.</StatusText>
+                    )}
+                  </ModuleFooter>
+                </>
+              );
+
+              return item.path !== null ? (
+                <ModuleCard key={item.key} to={item.path}>
+                  {body}
+                </ModuleCard>
+              ) : (
+                <ModuleCardStatic key={item.key}>{body}</ModuleCardStatic>
+              );
+            })}
+          </ModuleGrid>
+        </PageContent>
+      </MainContent>
+    </Container>
+  );
+};

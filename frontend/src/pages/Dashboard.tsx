@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styled, { keyframes } from 'styled-components';
-import { BookOpen, MessageCircle, PencilLine, Zap, Quote, Globe, Layers, LogOut, Menu, X, User, Gamepad2 } from 'lucide-react';
+import { Dumbbell, Gamepad2, GraduationCap, LayoutDashboard, LogOut, Menu, User, X } from 'lucide-react';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(20px); }
@@ -353,12 +353,14 @@ const SubGreeting = styled.p`
   margin: 0;
 `;
 
-const CategoryGrid = styled.div`
+const PillarGrid = styled.div`
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1.2rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 1080px;
   animation: ${fadeIn} 0.8s ease-out;
 
   @media (max-width: 768px) {
@@ -366,62 +368,61 @@ const CategoryGrid = styled.div`
   }
 `;
 
-const CategoryCard = styled.div`
+const PillarCard = styled.div`
   background: rgba(255, 255, 255, 0.03);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 16px;
-  padding: 1.2rem 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 20px;
+  padding: 2rem 1.75rem;
   display: flex;
   flex-direction: column;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(99, 102, 241, 0.3);
-    transform: translateY(-5px);
-    box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.3);
+    background: rgba(168, 85, 247, 0.08);
+    border-color: rgba(168, 85, 247, 0.45);
+    transform: translateY(-6px);
+    box-shadow: 0 16px 40px -18px rgba(168, 85, 247, 0.9);
   }
 `;
 
-const CardIcon = styled.div`
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: rgba(99, 102, 241, 0.1);
+const PillarIcon = styled.div`
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(168, 85, 247, 0.25));
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 
   svg {
-    width: 20px;
-    height: 20px;
-    color: #a855f7;
+    width: 26px;
+    height: 26px;
+    color: #c084fc;
   }
 `;
 
-const CardTitle = styled.h3`
+const PillarTitle = styled.h3`
   color: white;
-  font-size: 1.1rem;
-  font-weight: 700;
-  margin-bottom: 0.4rem;
-  margin-top: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin: 0 0 0.5rem;
 `;
 
-const CardDesc = styled.p`
+const PillarDesc = styled.p`
   color: #94a3b8;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  margin-bottom: 1.2rem;
-  flex: 1; 
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin: 0 0 1.75rem;
+  flex: 1;
 `;
 
-const CardButton = styled(Link)`
+const PillarButton = styled(Link)`
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.6rem 1.2rem;
+  padding: 0.75rem 1.2rem;
   background: #6366f1;
   color: white;
   border-radius: 10px;
@@ -431,21 +432,42 @@ const CardButton = styled(Link)`
   transition: all 0.25s;
 
   &:hover {
-    background: #4f46e5;
-    box-shadow: 0 8px 15px -3px rgba(99, 102, 241, 0.4);
+    background: #7c3aed;
+    box-shadow: 0 8px 18px -6px rgba(124, 58, 237, 0.8);
   }
 `;
 
-// ARREGLO FUSIONADO CON DESCRIPCIONES EN INGLÉS
-const menuItems = [
-  { path: '/dashboard/vocabulary', label: 'Vocabulary', icon: BookOpen, desc: 'Build a solid foundation by learning the essential words of the unit.' },
-  { path: '/dashboard/idioms', label: 'Idioms', icon: MessageCircle, desc: 'Understand real English by mastering the most common idiomatic expressions.' },
-  { path: '/dashboard/grammar', label: 'Grammar', icon: PencilLine, desc: 'Perfect your sentence structure with clear grammar rules.' },
-  { path: '/dashboard/verbs', label: 'Regular & Irregular Verbs', icon: Zap, desc: 'Practice and memorize key verb conjugations for fluency.' },
-  { path: '/dashboard/sayings', label: 'Sayings', icon: Quote, desc: 'Connect with the language\'s culture through popular sayings and proverbs.' },
-  { path: '/dashboard/countries', label: 'Countries & Nationalities', icon: Globe, desc: 'Explore geographical vocabulary, origins, and nationalities.' },
-  { path: '/dashboard/synonyms', label: 'Synonyms', icon: Layers, desc: 'Enrich your lexicon by discovering word alternatives and nuances.' },
-  { path: '/dashboard/games', label: 'Games', icon: Gamepad2, desc: 'Play arcade-style minigames like Rain Type to sharpen your English under pressure.' },
+// Navegación principal: 3 pilares (Learning, Practice, Games) + Dashboard.
+const navItems = [
+  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/dashboard/learning', label: 'Learning', icon: GraduationCap },
+  { path: '/dashboard/practice', label: 'Practice', icon: Dumbbell },
+  { path: '/dashboard/games', label: 'Games', icon: Gamepad2 },
+];
+
+// Tarjetas grandes del dashboard, una por pilar.
+const pillarCards = [
+  {
+    path: '/dashboard/learning',
+    label: 'Learning',
+    icon: GraduationCap,
+    desc: 'A guided step-by-step route: learn new words, pronunciation and the basics before you are evaluated.',
+    cta: 'Open Learning',
+  },
+  {
+    path: '/dashboard/practice',
+    label: 'Practice',
+    icon: Dumbbell,
+    desc: 'Direct access to the current modules: vocabulary, idioms, verbs, sayings, countries and synonyms.',
+    cta: 'Open Practice',
+  },
+  {
+    path: '/dashboard/games',
+    label: 'Games',
+    icon: Gamepad2,
+    desc: 'The arcade: Rain Type, Pair Matching and Boss Fight. Sharpen your English under pressure.',
+    cta: 'Open Games',
+  },
 ];
 
 export const Dashboard = () => {
@@ -481,7 +503,7 @@ export const Dashboard = () => {
         </LogoArea>
         <MenuWrapper>
           <MenuList>
-            {menuItems.map((item) => (
+            {navItems.map((item) => (
               <li key={item.path}>
                 <MenuLink to={item.path} onClick={() => setIsMobileMenuOpen(false)}>
                   <item.icon />
@@ -515,19 +537,19 @@ export const Dashboard = () => {
         <BackgroundGlow />
         <Header>
           <Greeting>CodeEnglish Dashboard</Greeting>
-          <SubGreeting>Choose a category to start learning</SubGreeting>
+          <SubGreeting>Choose your path: learn, practice or play</SubGreeting>
         </Header>
-        
-        <CategoryGrid>
-          {menuItems.map((item) => (
-            <CategoryCard key={`card-${item.path}`}>
-              <CardIcon><item.icon /></CardIcon>
-              <CardTitle>{item.label}</CardTitle>
-              <CardDesc>{item.desc}</CardDesc>
-              <CardButton to={item.path}>Start Module</CardButton>
-            </CategoryCard>
+
+        <PillarGrid>
+          {pillarCards.map((item) => (
+            <PillarCard key={`pillar-${item.path}`}>
+              <PillarIcon><item.icon /></PillarIcon>
+              <PillarTitle>{item.label}</PillarTitle>
+              <PillarDesc>{item.desc}</PillarDesc>
+              <PillarButton to={item.path}>{item.cta}</PillarButton>
+            </PillarCard>
           ))}
-        </CategoryGrid>
+        </PillarGrid>
       </MainContent>
     </Container>
   );

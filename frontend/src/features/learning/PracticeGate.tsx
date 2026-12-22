@@ -1,0 +1,252 @@
+import { useCallback, useRef, useState } from 'react';
+import { ArrowLeft, CheckCircle2, RotateCcw, Target, XCircle } from 'lucide-react';
+import { QuizCard } from '../../components/QuizCard';
+import {
+  BackgroundGlow,
+  BackButton,
+  Container,
+  HeaderTitle,
+  MainContent,
+  SelectionSubtitle,
+  SelectionTitle,
+  Spacer,
+  TopBar,
+} from '../../components/StudyShared';
+import type { LearningModuleName, LearningWord } from '../../types/learning';
+import { API } from '../../utils/api';
+import { buildQuizOptions } from '../../utils/quiz';
+import type { QuizOption } from '../../utils/quiz';
+import { PASS_MIN_CORRECT, SESSION_SIZE } from './roadmapConfig';
+import { isPassingScore } from './useRoadmapProgress';
+import {
+  FailedItem,
+  FailedList,
+  FailedListTitle,
+  PrimaryButton,
+  ResultActions,
+  ResultCard,
+  ResultHint,
+  ResultIcon,
+  ResultScore,
+  ResultTitle,
+  SecondaryButton,
+  StateMessage,
+} from './styles';
+
+interface GateQuizItem {
+  word: LearningWord;
+  prompt: string;
+  promptLabel: string;
+  options: QuizOption[];
+  correctId: string;
+}
+
+interface AnswerRecord {
+  word: LearningWord;
+  isCorrect: boolean;
+}
+
+interface GateResult {
+  correct: number;
+  total: number;
+  failed: LearningWord[];
+}
+
+type GatePhase = 'quiz' | 'passed' | 'failed';
+
+// Arma una pregunta por palabra usando el mismo pool de la sesión y una
+// dirección (inglés -> español o español -> inglés) sorteada por palabra.
+const buildGateQuiz = (words: LearningWord[]): GateQuizItem[] =>
+  words.map((word) => {
+    const askEnglish = Math.random() < 0.5;
+    const correctLabel = askEnglish ? word.meaning : word.word;
+    const pool: QuizOption[] = words.map((item) => ({
+      id: `opt-${item.id}`,
+      label: askEnglish ? item.meaning : item.word,
+    }));
+    const { options, correctId } = buildQuizOptions({ id: 'correct', label: correctLabel }, pool);
+    return {
+      word,
+      prompt: askEnglish ? word.word : word.meaning,
+      promptLabel: askEnglish ? 'English → Spanish' : 'Spanish → English',
+      options,
+      correctId,
+    };
+  });
+
+export interface PracticeGateProps {
+  module: LearningModuleName;
+  stepTitle: string;
+  words: LearningWord[];
+  onPass: (score: number) => void;
+  onContinue: () => void;
+  onReviewCards: () => void;
+  onBack: () => void;
+}
+
+export const PracticeGate = ({
+  module,
+  stepTitle,
+  words,
+  onPass,
+  onContinue,
+  onReviewCards,
+  onBack,
+}: PracticeGateProps) => {
+  const [quizItems, setQuizItems] = useState<GateQuizItem[]>(() => buildGateQuiz(words));
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [phase, setPhase] = useState<GatePhase>('quiz');
+  const [result, setResult] = useState<GateResult | null>(null);
+  const answersRef = useRef<AnswerRecord[]>([]);
+  const recordedRef = useRef<Set<number>>(new Set());
+
+  const reportAnswer = useCallback(
+    (wordId: number, isCorrect: boolean) => {
+      // Se reporta en segundo plano: no se espera la respuesta.
+      void fetch(API.learning.answer(module, wordId), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'flashcard', is_correct: isCorrect }),
+      }).catch((error) => console.error('Error reporting answer:', error));
+    },
+    [module],
+  );
+
+  const currentItem = quizItems[currentIndex];
+
+  const handleAnswer = useCallback(
+    (isCorrect: boolean) => {
+      if (!currentItem) return;
+      const wordId = currentItem.word.id;
+      if (recordedRef.current.has(wordId)) return;
+      recordedRef.current.add(wordId);
+      answersRef.current = [...answersRef.current, { word: currentItem.word, isCorrect }];
+      reportAnswer(wordId, isCorrect);
+    },
+    [currentItem, reportAnswer],
+  );
+
+  const handleNext = useCallback(() => {
+    if (currentIndex < quizItems.length - 1) {
+      setCurrentIndex((prev) => prev + 1);
+      return;
+    }
+    const records = answersRef.current;
+    const correct = records.filter((record) => record.isCorrect).length;
+    const total = quizItems.length;
+    const failed = records
+      .filter((record) => !record.isCorrect)
+      .map((record) => record.word);
+    setResult({ correct, total, failed });
+    if (isPassingScore(correct, total)) {
+      setPhase('passed');
+      onPass(correct);
+    } else {
+      setPhase('failed');
+    }
+  }, [currentIndex, quizItems, onPass]);
+
+  const handleRetry = () => {
+    answersRef.current = [];
+    recordedRef.current = new Set();
+    setQuizItems(buildGateQuiz(words));
+    setCurrentIndex(0);
+    setResult(null);
+    setPhase('quiz');
+  };
+
+  const scorePercentage =
+    result && result.total > 0 ? Math.round((result.correct / result.total) * 100) : 0;
+
+  return (
+    <Container>
+      <BackgroundGlow />
+
+      <TopBar>
+        <BackButton type="button" onClick={onBack}>
+          <ArrowLeft size={18} />
+          Roadmap
+        </BackButton>
+        <HeaderTitle>
+          <Target size={20} />
+          {stepTitle} · Practice
+        </HeaderTitle>
+        <Spacer />
+      </TopBar>
+
+      <MainContent>
+        {phase === 'quiz' ? (
+          quizItems.length === 0 || !currentItem ? (
+            <StateMessage>No words available for this practice. Go back and try again.</StateMessage>
+          ) : (
+            <>
+              <SelectionTitle>Practice Gate</SelectionTitle>
+              <SelectionSubtitle>
+                Answer all {quizItems.length} words. Reach 80% to unlock the next step.
+              </SelectionSubtitle>
+              <QuizCard
+                prompt={currentItem.prompt}
+                promptLabel={currentItem.promptLabel}
+                options={currentItem.options}
+                correctId={currentItem.correctId}
+                timeLimit={5}
+                onNext={handleNext}
+                onAnswer={handleAnswer}
+                currentIndex={currentIndex}
+                totalWords={quizItems.length}
+              />
+            </>
+          )
+        ) : phase === 'passed' ? (
+          <ResultCard>
+            <ResultIcon $tone="success">
+              <CheckCircle2 size={44} />
+            </ResultIcon>
+            <ResultTitle>Stage Cleared!</ResultTitle>
+            <ResultScore>
+              {result ? `${result.correct} / ${result.total} correct (${scorePercentage}%)` : ''}
+            </ResultScore>
+            <ResultHint>The next step on your roadmap is now unlocked.</ResultHint>
+            <PrimaryButton type="button" onClick={onContinue}>
+              Continue Roadmap
+            </PrimaryButton>
+          </ResultCard>
+        ) : (
+          <ResultCard>
+            <ResultIcon $tone="error">
+              <XCircle size={44} />
+            </ResultIcon>
+            <ResultTitle>Almost there — Retry Needed</ResultTitle>
+            <ResultScore>
+              {result ? `${result.correct} / ${result.total} correct (${scorePercentage}%)` : ''}
+            </ResultScore>
+            <ResultHint>
+              You need at least 80% correct ({PASS_MIN_CORRECT} of {SESSION_SIZE}) to unlock the
+              next step. The next step stays locked until you pass.
+            </ResultHint>
+            {result && result.failed.length > 0 && (
+              <FailedList>
+                <FailedListTitle>Words to review</FailedListTitle>
+                {result.failed.map((word) => (
+                  <FailedItem key={word.id}>
+                    <span>{word.word}</span>
+                    <strong>{word.meaning}</strong>
+                  </FailedItem>
+                ))}
+              </FailedList>
+            )}
+            <ResultActions>
+              <SecondaryButton type="button" onClick={onReviewCards}>
+                <RotateCcw size={18} />
+                Review Cards Again
+              </SecondaryButton>
+              <PrimaryButton type="button" onClick={handleRetry}>
+                Retry Practice
+              </PrimaryButton>
+            </ResultActions>
+          </ResultCard>
+        )}
+      </MainContent>
+    </Container>
+  );
+};

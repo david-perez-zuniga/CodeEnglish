@@ -10,6 +10,8 @@ import { SynonymsStudy } from './pages/synonyms';
 import { SayingsStudy } from './pages/sayings';
 import { CountriesStudy } from './pages/countries';
 import { GamesHub } from './pages/games/GamesHub';
+import { LearningPage } from './pages/learning';
+import { PracticeHub } from './pages/practice';
 
 function App() {
   return (
@@ -19,6 +21,8 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard/learning" element={<LearningPage />} />
+        <Route path="/dashboard/practice" element={<PracticeHub />} />
         <Route path="/dashboard/vocabulary" element={<VocabularyStudy />} />
         <Route path="/dashboard/verbs" element={<VerbsStudy />} />
         <Route path="/dashboard/idioms" element={<IdiomsStudy />} />

@@ -1,0 +1,200 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Volume2 } from 'lucide-react';
+import {
+  BackgroundGlow,
+  BackButton,
+  Container,
+  HeaderTitle,
+  MainContent,
+  PhaseBadge,
+  ProgressInfo,
+  SelectionSubtitle,
+  SelectionTitle,
+  Spacer,
+  TopBar,
+} from '../../components/StudyShared';
+import { useSpeech } from '../../hooks/useSpeech';
+import type { LearningModuleName, LearningWord } from '../../types/learning';
+import { API } from '../../utils/api';
+import { SESSION_SIZE } from './roadmapConfig';
+import {
+  AudioButton,
+  MeaningText,
+  PreviewCard,
+  PreviewControls,
+  PrimaryButton,
+  SecondaryButton,
+  StateMessage,
+  VerbForm,
+  VerbForms,
+  WordTitle,
+} from './styles';
+
+export interface StudyPreviewProps {
+  module: LearningModuleName;
+  verbType?: 'regular' | 'irregular';
+  stepTitle: string;
+  initialWords: LearningWord[] | null;
+  onSessionLoaded: (words: LearningWord[]) => void;
+  onBack: () => void;
+  onReady: () => void;
+}
+
+export const StudyPreview = ({
+  module,
+  verbType,
+  stepTitle,
+  initialWords,
+  onSessionLoaded,
+  onBack,
+  onReady,
+}: StudyPreviewProps) => {
+  const [words, setWords] = useState<LearningWord[]>(initialWords ?? []);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [loading, setLoading] = useState(initialWords === null);
+  const [error, setError] = useState<string | null>(null);
+  const { speak } = useSpeech();
+
+  const loadSession = useCallback(async () => {
+    try {
+      const response = await fetch(API.learning.session(module, SESSION_SIZE, verbType));
+      if (!response.ok) {
+        throw new Error(`Session request failed with status ${response.status}`);
+      }
+      const data: LearningWord[] = await response.json();
+      setWords(data);
+      setError(data.length === 0 ? 'No words available for this session.' : null);
+      onSessionLoaded(data);
+    } catch (fetchError) {
+      console.error(`Error fetching ${module} session:`, fetchError);
+      setWords([]);
+      setError('Unable to load the study cards right now.');
+    } finally {
+      setLoading(false);
+    }
+  }, [module, verbType, onSessionLoaded]);
+
+  useEffect(() => {
+    if (initialWords !== null) return;
+    const run = async () => {
+      await loadSession();
+    };
+    void run();
+  }, [initialWords, loadSession]);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setError(null);
+    void loadSession();
+  };
+
+  const current = words[currentIndex] ?? words[0];
+  const isLast = currentIndex >= words.length - 1;
+  const simplePast = current?.extra?.simple_past;
+  const pastPart = current?.extra?.past_part;
+
+  return (
+    <Container>
+      <BackgroundGlow />
+
+      <TopBar>
+        <BackButton type="button" onClick={onBack}>
+          <ArrowLeft size={18} />
+          Roadmap
+        </BackButton>
+        <HeaderTitle>
+          <Volume2 size={20} />
+          {stepTitle}
+        </HeaderTitle>
+        <Spacer />
+      </TopBar>
+
+      <MainContent>
+        <SelectionTitle>Study Preview</SelectionTitle>
+        <SelectionSubtitle>
+          No pressure here: read each word, listen to it and move at your own pace.
+        </SelectionSubtitle>
+
+        {loading ? (
+          <StateMessage>Loading study cards...</StateMessage>
+        ) : error && words.length === 0 ? (
+          <>
+            <StateMessage>{error}</StateMessage>
+            <SecondaryButton type="button" onClick={handleRetry}>
+              <RotateCcw size={18} />
+              Try Again
+            </SecondaryButton>
+          </>
+        ) : !current ? (
+          <StateMessage>No words available for this session.</StateMessage>
+        ) : (
+          <>
+            <PhaseBadge>
+              <Volume2 size={14} />
+              Study Preview · Stage A
+            </PhaseBadge>
+
+            <PreviewCard>
+              <AudioButton
+                type="button"
+                onClick={() => speak(current.word)}
+                aria-label={`Listen to ${current.word}`}
+              >
+                <Volume2 size={22} />
+              </AudioButton>
+
+              <WordTitle>{current.word}</WordTitle>
+              <MeaningText>{current.meaning}</MeaningText>
+
+              {(simplePast || pastPart) && (
+                <VerbForms>
+                  {simplePast && (
+                    <VerbForm>
+                      <span>Simple Past</span>
+                      <strong>{simplePast}</strong>
+                    </VerbForm>
+                  )}
+                  {pastPart && (
+                    <VerbForm>
+                      <span>Past Participle</span>
+                      <strong>{pastPart}</strong>
+                    </VerbForm>
+                  )}
+                </VerbForms>
+              )}
+            </PreviewCard>
+
+            <ProgressInfo>
+              {currentIndex + 1} / {words.length}
+            </ProgressInfo>
+
+            <PreviewControls>
+              <SecondaryButton
+                type="button"
+                onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
+                disabled={currentIndex === 0}
+              >
+                <ChevronLeft size={18} />
+                Previous
+              </SecondaryButton>
+
+              {isLast ? (
+                <PrimaryButton type="button" onClick={onReady}>
+                  Ready to Practice (Pass 80% to Unlock)
+                </PrimaryButton>
+              ) : (
+                <PrimaryButton
+                  type="button"
+                  onClick={() => setCurrentIndex((prev) => Math.min(words.length - 1, prev + 1))}
+                >
+                  Next
+                  <ChevronRight size={18} />
+                </PrimaryButton>
+              )}
+            </PreviewControls>
+          </>
+        )}
+      </MainContent>
+    </Container>
+  );
+};
