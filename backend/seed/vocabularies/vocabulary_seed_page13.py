@@ -141,6 +141,7 @@ async def seed_page_13():
             for vocab_item in vocabulary_data:
                 vocab = Vocabulary(
                     pages_id=page.id,
+                    page_number=page.page_number,
                     word=vocab_item["en"],
                     meaning=vocab_item["es"]
                 )

@@ -1,0 +1,273 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from conftest import TestingSessionLocal
+
+from app.models.md_Vocabulary import Vocabulary
+from app.services import learning
+
+BASE_TIME = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+
+
+async def create_word(session, word, page_number, mastery_level=0, reviewed_at=None, attempts=0):
+    vocabulary = Vocabulary(
+        pages_id=page_number,
+        page_number=page_number,
+        word=word,
+        meaning=f"{word} meaning",
+        mastery_level=mastery_level,
+        last_reviewed_at=reviewed_at,
+        attempts=attempts,
+    )
+    session.add(vocabulary)
+    await session.commit()
+    await session.refresh(vocabulary)
+    return vocabulary.id
+
+
+# Transiciones de dominio según la regla de mastery_level
+@pytest.mark.parametrize(
+    ("current", "mode", "is_correct", "expected"),
+    [
+        (0, "flashcard", True, 1),
+        (0, "writing", True, 2),
+        (1, "writing", True, 2),
+        (1, "flashcard", True, 1),
+        (2, "flashcard", True, 3),
+        (2, "writing", True, 3),
+        (3, "flashcard", True, 3),
+        (3, "writing", True, 3),
+        (0, "flashcard", False, 0),
+        (1, "flashcard", False, 1),
+        (1, "writing", False, 1),
+        (2, "flashcard", False, 1),
+        (2, "writing", False, 1),
+        (3, "flashcard", False, 2),
+        (3, "writing", False, 2),
+    ],
+)
+def test_next_mastery_level_transitions(current, mode, is_correct, expected):
+    assert learning.next_mastery_level(current, mode, is_correct) == expected
+
+
+# Progreso global: conteos y porcentajes
+async def test_progress_counts_and_percentages():
+    async with TestingSessionLocal() as session:
+        await create_word(session, "new-1", 1)
+        await create_word(session, "new-2", 1)
+        await create_word(session, "learning-1", 2, mastery_level=1)
+        await create_word(session, "learning-2", 2, mastery_level=2)
+        await create_word(session, "mastered-1", 3, mastery_level=3)
+
+        progress = await learning.get_progress(session, learning.get_module("vocabulary"))
+
+    assert progress == {
+        "total_words": 5,
+        "new_count": 2,
+        "learning_count": 2,
+        "mastered_count": 1,
+        "mastered_percentage": 20.0,
+        "learning_percentage": 40.0,
+    }
+
+
+# Progreso global sin palabras: todo en cero
+async def test_progress_empty_module():
+    async with TestingSessionLocal() as session:
+        progress = await learning.get_progress(session, learning.get_module("vocabulary"))
+
+    assert progress["total_words"] == 0
+    assert progress["mastered_percentage"] == 0.0
+    assert progress["learning_percentage"] == 0.0
+
+
+# Cola dinámica: 5 de repaso más antiguas, luego nuevas en orden del libro, luego dominadas
+async def test_build_session_queue_order():
+    async with TestingSessionLocal() as session:
+        review_ids = []
+        for index in range(6):
+            review_ids.append(
+                await create_word(
+                    session,
+                    f"review-{index}",
+                    page_number=50,
+                    mastery_level=1 if index % 2 == 0 else 2,
+                    reviewed_at=BASE_TIME + timedelta(hours=index),
+                )
+            )
+
+        new_ids = [
+            await create_word(session, "new-page2", 2),
+            await create_word(session, "new-page1-a", 1),
+            await create_word(session, "new-page1-b", 1),
+        ]
+
+        mastered_ids = [
+            await create_word(session, "mastered-old", 60, mastery_level=3, reviewed_at=BASE_TIME),
+            await create_word(
+                session,
+                "mastered-new",
+                60,
+                mastery_level=3,
+                reviewed_at=BASE_TIME + timedelta(days=1),
+            ),
+        ]
+
+        batch = await learning.build_session(session, learning.get_module("vocabulary"), limit=15)
+
+    batch_ids = [word.id for word in batch]
+    # 5 más antiguas de repaso (review-0..review-4), nunca la 6ta
+    assert batch_ids[:5] == review_ids[:5]
+    assert review_ids[5] not in batch_ids
+    # nuevas en orden page_number ASC, id ASC
+    assert batch_ids[5:8] == [new_ids[1], new_ids[2], new_ids[0]]
+    # se completa con las dominadas más antiguas primero
+    assert batch_ids[8:] == [mastered_ids[0], mastered_ids[1]]
+    assert len(batch_ids) == len(set(batch_ids)) == 10
+
+
+# Cola dinámica: respeta limit y el tope de 5 de repaso prioritario
+async def test_build_session_respects_limit():
+    async with TestingSessionLocal() as session:
+        for index in range(7):
+            await create_word(
+                session,
+                f"review-{index}",
+                1,
+                mastery_level=1,
+                reviewed_at=BASE_TIME + timedelta(minutes=index),
+            )
+        await create_word(session, "new-1", 2)
+        await create_word(session, "new-2", 2)
+
+        batch = await learning.build_session(session, learning.get_module("vocabulary"), limit=3)
+
+    assert [word.word for word in batch] == ["review-0", "review-1", "review-2"]
+
+
+# Registrar respuesta actualiza attempts, last_reviewed_at y mastery_level
+async def test_register_answer_updates_state():
+    async with TestingSessionLocal() as session:
+        word_id = await create_word(session, "word-1", 1)
+        module = learning.get_module("vocabulary")
+
+        updated = await learning.register_answer(session, module, word_id, "flashcard", True)
+        assert updated.mastery_level == 1
+        assert updated.attempts == 1
+        assert updated.last_reviewed_at is not None
+
+        updated = await learning.register_answer(session, module, word_id, "writing", True)
+        assert updated.mastery_level == 2
+        assert updated.attempts == 2
+
+        updated = await learning.register_answer(session, module, word_id, "writing", False)
+        assert updated.mastery_level == 1
+        assert updated.attempts == 3
+
+        missing = await learning.register_answer(session, module, 99999, "writing", True)
+        assert missing is None
+
+
+# HTTP: GET /api/v1/{module}/progress
+def test_progress_endpoint(client):
+    response = client.get("/api/v1/vocabulary/progress")
+    assert response.status_code == 200
+    assert response.json() == {
+        "total_words": 0,
+        "new_count": 0,
+        "learning_count": 0,
+        "mastered_count": 0,
+        "mastered_percentage": 0.0,
+        "learning_percentage": 0.0,
+    }
+
+
+# HTTP: GET /api/v1/{module}/session devuelve 15 nuevas en orden del libro
+def test_session_endpoint_default_limit(client):
+    for index in range(20):
+        response = client.post(
+            "/api/rt_vocabularies/create_vocabulary",
+            json={
+                "pages_id": index,
+                "page_number": index + 1,
+                "word": f"word-{index}",
+                "meaning": f"meaning-{index}",
+            },
+        )
+        assert response.status_code == 201
+
+    response = client.get("/api/v1/vocabulary/session")
+
+    assert response.status_code == 200
+    batch = response.json()
+    assert len(batch) == 15
+    assert [item["word"] for item in batch] == [f"word-{index}" for index in range(15)]
+    assert batch[0]["mastery_level"] == 0
+    assert batch[0]["attempts"] == 0
+
+    limited = client.get("/api/v1/vocabulary/session?limit=3")
+    assert limited.status_code == 200
+    assert len(limited.json()) == 3
+
+
+# HTTP: PATCH /api/v1/{module}/words/{id}/answer
+def test_answer_endpoint_flow(client):
+    created = client.post(
+        "/api/rt_vocabularies/create_vocabulary",
+        json={"pages_id": 1, "page_number": 1, "word": "Car", "meaning": "Carro"},
+    )
+    word_id = created.json()["id"]
+
+    flashcard = client.patch(
+        f"/api/v1/vocabulary/words/{word_id}/answer",
+        json={"mode": "flashcard", "is_correct": True},
+    )
+    assert flashcard.status_code == 200
+    assert flashcard.json()["mastery_level"] == 1
+    assert flashcard.json()["attempts"] == 1
+    assert flashcard.json()["last_reviewed_at"] is not None
+
+    writing = client.patch(
+        f"/api/v1/vocabulary/words/{word_id}/answer",
+        json={"mode": "writing", "is_correct": True},
+    )
+    assert writing.json()["mastery_level"] == 2
+    assert writing.json()["attempts"] == 2
+
+    mastered = client.patch(
+        f"/api/v1/vocabulary/words/{word_id}/answer",
+        json={"mode": "flashcard", "is_correct": True},
+    )
+    assert mastered.json()["mastery_level"] == 3
+
+    wrong = client.patch(
+        f"/api/v1/vocabulary/words/{word_id}/answer",
+        json={"mode": "writing", "is_correct": False},
+    )
+    assert wrong.json()["mastery_level"] == 2
+    assert wrong.json()["attempts"] == 4
+
+    progress = client.get("/api/v1/vocabulary/progress").json()
+    assert progress["learning_count"] == 1
+    assert progress["mastered_count"] == 0
+
+
+# HTTP: errores de validación y recursos inexistentes
+def test_learning_endpoints_errors(client):
+    assert client.get("/api/v1/unknown/progress").status_code == 404
+    assert client.get("/api/v1/unknown/progress").json()["detail"] == "Módulo no encontrado"
+
+    assert client.get("/api/v1/unknown/session").status_code == 404
+
+    missing = client.patch(
+        "/api/v1/vocabulary/words/999/answer",
+        json={"mode": "flashcard", "is_correct": True},
+    )
+    assert missing.status_code == 404
+    assert missing.json()["detail"] == "Palabra no encontrada"
+
+    invalid_mode = client.patch(
+        "/api/v1/vocabulary/words/1/answer",
+        json={"mode": "speaking", "is_correct": True},
+    )
+    assert invalid_mode.status_code == 422
