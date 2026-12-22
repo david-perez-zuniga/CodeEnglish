@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { ViewState, StudyMode, Word } from './types';
+import type { LearningModuleName, LearningWord, ModuleProgress } from '../../types/learning';
 import { API } from '../../utils/api';
 import { buildQuizOptions } from '../../utils/quiz';
-import type { LearningWord, ModuleProgress } from '../../types/learning';
 
-export const useVocabularyStudy = () => {
+export type StudyMode = 'flashcards' | 'writing';
+export type ViewState = 'entry' | 'study' | 'summary';
+
+export interface LearningItem {
+  id: number;
+  word: string;
+  translation: string;
+}
+
+export const STUDY_MODES = ['flashcards', 'writing'] as const;
+
+export const useLearningFlow = (module: LearningModuleName) => {
   const navigate = useNavigate();
   const [view, setView] = useState<ViewState>('entry');
   const [studyMode, setStudyMode] = useState<StudyMode>('flashcards');
@@ -13,7 +23,7 @@ export const useVocabularyStudy = () => {
   const [progressLoading, setProgressLoading] = useState(true);
   const [progressError, setProgressError] = useState(false);
   const [loadingSession, setLoadingSession] = useState(false);
-  const [words, setWords] = useState<Word[]>([]);
+  const [words, setWords] = useState<LearningItem[]>([]);
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
   const [currentWordMode, setCurrentWordMode] = useState<'english' | 'spanish'>('english');
   const [correctCount, setCorrectCount] = useState(0);
@@ -22,7 +32,7 @@ export const useVocabularyStudy = () => {
 
   const loadProgress = useCallback(async () => {
     try {
-      const response = await fetch(API.learning.progress('vocabulary'));
+      const response = await fetch(API.learning.progress(module));
       if (!response.ok) {
         throw new Error(`Progress request failed with status ${response.status}`);
       }
@@ -30,13 +40,13 @@ export const useVocabularyStudy = () => {
       setProgress(data);
       setProgressError(false);
     } catch (error) {
-      console.error('Error fetching vocabulary progress:', error);
+      console.error(`Error fetching ${module} progress:`, error);
       setProgress(null);
       setProgressError(true);
     } finally {
       setProgressLoading(false);
     }
-  }, []);
+  }, [module]);
 
   useEffect(() => {
     const fetchProgress = async () => {
@@ -80,7 +90,7 @@ export const useVocabularyStudy = () => {
   }, [currentWord, askEnglish, words]);
 
   const reportAnswer = (wordId: number, isCorrect: boolean) => {
-    void fetch(API.learning.answer('vocabulary', wordId), {
+    void fetch(API.learning.answer(module, wordId), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode: studyMode === 'writing' ? 'writing' : 'flashcard', is_correct: isCorrect }),
@@ -102,12 +112,12 @@ export const useVocabularyStudy = () => {
     clearWritingTimer();
     setLoadingSession(true);
     try {
-      const response = await fetch(API.learning.session('vocabulary', 15));
+      const response = await fetch(API.learning.session(module, 15));
       if (!response.ok) {
         throw new Error(`Session request failed with status ${response.status}`);
       }
       const data: LearningWord[] = await response.json();
-      const mapped: Word[] = data.map((item) => ({
+      const mapped: LearningItem[] = data.map((item) => ({
         id: item.id,
         word: item.word,
         translation: item.meaning,
@@ -119,7 +129,7 @@ export const useVocabularyStudy = () => {
       setCurrentWordMode(Math.random() < 0.5 ? 'english' : 'spanish');
       setView('study');
     } catch (error) {
-      console.error('Error fetching vocabulary session:', error);
+      console.error(`Error fetching ${module} session:`, error);
       setWords([]);
       setCurrentWordIndex(0);
       setCorrectCount(0);
