@@ -21,6 +21,7 @@ export const useCountriesStudy = () => {
   const [allItems, setAllItems] = useState<CountryData[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingPages, setLoadingPages] = useState(true);
+  const [currentCountryMode, setCurrentCountryMode] = useState<'english' | 'spanish'>('english');
 
   useEffect(() => {
     const fetchPages = async () => {
@@ -46,8 +47,12 @@ export const useCountriesStudy = () => {
     void fetchPages();
   }, []);
 
-  const currentItem = allItems[currentIndex];
+  const currentCountry = allItems[currentIndex];
   const totalItems = allItems.length;
+
+  const writingAnswer = currentCountryMode === 'english'
+    ? currentCountry?.country ?? ''
+    : currentCountry?.adjective ?? '';
 
   const handleBack = () => {
     if (view === 'study') {
@@ -90,6 +95,7 @@ export const useCountriesStudy = () => {
       setView('study');
       setCurrentIndex(0);
       setRevealed(false);
+      setCurrentCountryMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } catch (error) {
       console.error('Error fetching countries:', error);
     } finally {
@@ -103,15 +109,24 @@ export const useCountriesStudy = () => {
     if (currentIndex < totalItems - 1) {
       setCurrentIndex(prev => prev + 1);
       setRevealed(false);
+      setCurrentCountryMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } else {
       navigate('/dashboard');
     }
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const handleWritingAnswer = (_isCorrect: boolean, _isEnglish: boolean) => {
+    setTimeout(() => {
+      handleNext();
+    }, 1500);
+  };
+
   return {
     view, selectedPages, studyMode, revealed, currentIndex,
-    totalItems, currentItem, handleBack, togglePageSelection,
-    handleStartStudy, handleReveal, handleNext, setStudyMode, pagesData,
+    totalItems, currentCountry, currentCountryMode, writingAnswer,
+    handleBack, togglePageSelection, handleStartStudy, handleReveal,
+    handleNext, handleWritingAnswer, setStudyMode, pagesData,
     loading, loadingPages
   };
 };

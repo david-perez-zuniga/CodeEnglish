@@ -44,6 +44,7 @@ import {
   PhaseBadge,
   ProgressInfo
 } from '../../components/StudyShared';
+import { WritingMode } from '../../components/WritingMode';
 import { useCountriesStudy } from './hooks';
 import { STUDY_MODES } from './constants';
 import { DetailsGrid, DetailItem, DetailLabel, DetailValue, EmptyState } from './styles';
@@ -52,9 +53,9 @@ export const CountriesStudy = () => {
   const navigate = useNavigate();
   const {
     view, selectedPages, studyMode, revealed, currentIndex,
-    totalItems, currentItem, handleBack, togglePageSelection,
-    handleStartStudy, handleReveal, handleNext, setStudyMode, pagesData,
-    loadingPages
+    totalItems, currentCountry, writingAnswer, handleBack,
+    togglePageSelection, handleStartStudy, handleReveal, handleNext,
+    handleWritingAnswer, setStudyMode, pagesData, loadingPages
   } = useCountriesStudy();
 
   return (
@@ -112,6 +113,16 @@ export const CountriesStudy = () => {
           </>
         ) : totalItems === 0 ? (
           <EmptyState>No countries available for the selected pages.</EmptyState>
+        ) : view === 'study' && studyMode === 'writing' && currentCountry ? (
+          <WritingMode
+            word={currentCountry.country}
+            meaning={`${currentCountry.adjective} / ${currentCountry.person}`}
+            answer={writingAnswer}
+            timeLimit={5}
+            onAnswer={handleWritingAnswer}
+            currentIndex={currentIndex}
+            totalWords={totalItems}
+          />
         ) : (
           <>
             <PhaseBadge>
@@ -124,21 +135,21 @@ export const CountriesStudy = () => {
                 <Volume2 size={22} />
               </SpeakerButton>
               
-              <MainWord>{currentItem?.country}</MainWord>
+              <MainWord>{currentCountry?.country}</MainWord>
               
               {!revealed && (
                 <TapHint>Tap to reveal nationality</TapHint>
               )}
               
-              {revealed && currentItem && (
+              {revealed && currentCountry && (
                 <DetailsGrid>
                   <DetailItem>
                     <DetailLabel>Nationality</DetailLabel>
-                    <DetailValue>{currentItem.adjective}</DetailValue>
+                    <DetailValue>{currentCountry.adjective}</DetailValue>
                   </DetailItem>
                   <DetailItem>
                     <DetailLabel>Person</DetailLabel>
-                    <DetailValue>{currentItem.person}</DetailValue>
+                    <DetailValue>{currentCountry.person}</DetailValue>
                   </DetailItem>
                 </DetailsGrid>
               )}
