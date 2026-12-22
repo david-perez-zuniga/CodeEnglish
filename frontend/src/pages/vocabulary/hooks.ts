@@ -1,168 +1,195 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { ViewState, StudyMode, Word, Page, PageApiItem, VocabularyApiItem } from './types';
-import { mockWords, pageTitle } from './constants';
+import type { ViewState, StudyMode, Word } from './types';
 import { API } from '../../utils/api';
 import { buildQuizOptions } from '../../utils/quiz';
+import type { LearningWord, ModuleProgress } from '../../types/learning';
 
 export const useVocabularyStudy = () => {
   const navigate = useNavigate();
-  const [view, setView] = useState<ViewState>('selection');
-  const [pages, setPages] = useState<Page[]>([]);
-  const [selectedPages, setSelectedPages] = useState<number[]>([]);
+  const [view, setView] = useState<ViewState>('entry');
   const [studyMode, setStudyMode] = useState<StudyMode>('flashcards');
-  const [isFlipped, setIsFlipped] = useState(false);
+  const [progress, setProgress] = useState<ModuleProgress | null>(null);
+  const [progressLoading, setProgressLoading] = useState(true);
+  const [progressError, setProgressError] = useState(false);
+  const [loadingSession, setLoadingSession] = useState(false);
+  const [words, setWords] = useState<Word[]>([]);
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
-  const [words, setWords] = useState<Word[]>(mockWords);
-  const [loading, setLoading] = useState(false);
   const [currentWordMode, setCurrentWordMode] = useState<'english' | 'spanish'>('english');
+  const [correctCount, setCorrectCount] = useState(0);
+  const [incorrectCount, setIncorrectCount] = useState(0);
+  const writingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const fetchVocabularyByPages = async (pageIds: number[]) => {
-    setLoading(true);
+  const loadProgress = useCallback(async () => {
     try {
-      const allWords: Word[] = [];
-      for (const pageId of pageIds) {
-        const response = await fetch(API.vocabulary.byPage(pageId));
-        if (response.ok) {
-          const data: VocabularyApiItem[] = await response.json();
-          const mapped = data.map((item) => ({
-            id: item.id,
-            word: item.word,
-            translation: item.meaning,
-            example: ''
-          }));
-          allWords.push(...mapped);
-        }
+      const response = await fetch(API.learning.progress('vocabulary'));
+      if (!response.ok) {
+        throw new Error(`Progress request failed with status ${response.status}`);
       }
-      if (allWords.length > 0) {
-        setWords(allWords.slice(0, 15));
-      }
+      const data: ModuleProgress = await response.json();
+      setProgress(data);
+      setProgressError(false);
     } catch (error) {
-      console.error('Error fetching vocabulary:', error);
+      console.error('Error fetching vocabulary progress:', error);
+      setProgress(null);
+      setProgressError(true);
     } finally {
-      setLoading(false);
+      setProgressLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    const fetchPages = async () => {
-      try {
-        const response = await fetch(API.pages.byModule('vocabulary'));
-        if (response.ok) {
-          const data: PageApiItem[] = await response.json();
-          const mapped: Page[] = data
-            .map((page) => ({
-              id: page.id,
-              num: page.page_number,
-              title: pageTitle(page.page_number),
-              desc: page.subtitle,
-            }))
-            .sort((a: Page, b: Page) => a.num - b.num);
-          setPages(mapped);
-        }
-      } catch (error) {
-        console.error('Error fetching vocabulary pages:', error);
-      }
+    const fetchProgress = async () => {
+      await loadProgress();
     };
-    fetchPages();
+    void fetchProgress();
+  }, [loadProgress]);
+
+  const clearWritingTimer = useCallback(() => {
+    if (writingTimerRef.current) {
+      clearTimeout(writingTimerRef.current);
+      writingTimerRef.current = null;
+    }
   }, []);
+
+  useEffect(() => {
+    return () => clearWritingTimer();
+  }, [clearWritingTimer]);
 
   const currentWord = words[currentWordIndex];
   const totalWords = words.length;
-
   const askEnglish = currentWordMode === 'english';
+
   const prompt = currentWord
     ? (askEnglish ? currentWord.word : currentWord.translation)
     : '';
   const promptLabel = askEnglish ? 'English → Spanish' : 'Spanish → English';
+  const answer = currentWord
+    ? (askEnglish ? currentWord.word : currentWord.translation)
+    : '';
 
   const quiz = useMemo(() => {
     if (!currentWord) return null;
-    const pool = words.map((it, i) => ({
-      id: `opt-${i}`,
-      label: askEnglish ? it.translation : it.word,
-    }));
     return buildQuizOptions(
       { id: 'correct', label: askEnglish ? currentWord.translation : currentWord.word },
-      pool,
+      words.map((item, index) => ({
+        id: `opt-${index}`,
+        label: askEnglish ? item.translation : item.word,
+      })),
     );
   }, [currentWord, askEnglish, words]);
 
-  const handleBack = () => {
-    if (view === 'study') {
-      setView('selection');
-      setIsFlipped(false);
-      setCurrentWordIndex(0);
+  const reportAnswer = (wordId: number, isCorrect: boolean) => {
+    void fetch(API.learning.answer('vocabulary', wordId), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: studyMode === 'writing' ? 'writing' : 'flashcard', is_correct: isCorrect }),
+    }).catch((error) => console.error(error));
+  };
+
+  const recordAnswer = (isCorrect: boolean) => {
+    if (isCorrect) {
+      setCorrectCount((prev) => prev + 1);
     } else {
-      navigate('/dashboard');
+      setIncorrectCount((prev) => prev + 1);
+    }
+    if (currentWord) {
+      reportAnswer(currentWord.id, isCorrect);
     }
   };
 
-  const togglePage = (pageId: number) => {
-    const next = selectedPages.includes(pageId)
-      ? selectedPages.filter(p => p !== pageId)
-      : [...selectedPages, pageId];
-    setSelectedPages(next);
-    if (next.length > 0) {
-      void fetchVocabularyByPages(next);
+  const startSession = async () => {
+    clearWritingTimer();
+    setLoadingSession(true);
+    try {
+      const response = await fetch(API.learning.session('vocabulary', 15));
+      if (!response.ok) {
+        throw new Error(`Session request failed with status ${response.status}`);
+      }
+      const data: LearningWord[] = await response.json();
+      const mapped: Word[] = data.map((item) => ({
+        id: item.id,
+        word: item.word,
+        translation: item.meaning,
+      }));
+      setWords(mapped);
+      setCurrentWordIndex(0);
+      setCorrectCount(0);
+      setIncorrectCount(0);
+      setCurrentWordMode(Math.random() < 0.5 ? 'english' : 'spanish');
+      setView('study');
+    } catch (error) {
+      console.error('Error fetching vocabulary session:', error);
+      setWords([]);
+      setCurrentWordIndex(0);
+      setCorrectCount(0);
+      setIncorrectCount(0);
+      setView('study');
+    } finally {
+      setLoadingSession(false);
     }
-  };
-
-  const startStudySession = () => {
-    setView('study');
-    setCurrentWordIndex(0);
-    setIsFlipped(false);
-    setCurrentWordMode(Math.random() < 0.5 ? 'english' : 'spanish');
-  };
-
-  const handleFlip = () => {
-    setIsFlipped(!isFlipped);
   };
 
   const handleNextWord = () => {
     if (currentWordIndex < totalWords - 1) {
-      setCurrentWordIndex(prev => prev + 1);
-      setIsFlipped(false);
+      setCurrentWordIndex((prev) => prev + 1);
       setCurrentWordMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } else {
-      navigate('/dashboard');
+      setView('summary');
     }
   };
 
-  const handleGotIt = () => handleNextWord();
-  const handleReviewLater = () => handleNextWord();
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleWritingAnswer = (_isCorrect: boolean, _isEnglish: boolean) => {
-    setTimeout(() => {
+  const handleWritingAnswer = (isCorrect: boolean) => {
+    recordAnswer(isCorrect);
+    clearWritingTimer();
+    writingTimerRef.current = setTimeout(() => {
+      writingTimerRef.current = null;
       handleNextWord();
     }, 1500);
   };
 
-;
+  const handleBackToModule = () => {
+    clearWritingTimer();
+    setView('entry');
+    setWords([]);
+    setCurrentWordIndex(0);
+    setCorrectCount(0);
+    setIncorrectCount(0);
+    setProgressLoading(true);
+    setProgressError(false);
+    void loadProgress();
+  };
+
+  const handleBack = () => {
+    if (view === 'entry') {
+      navigate('/dashboard');
+      return;
+    }
+    handleBackToModule();
+  };
 
   return {
     view,
-    pages,
-    selectedPages,
     studyMode,
-    isFlipped,
+    progress,
+    progressLoading,
+    progressError,
+    loadingSession,
     currentWordIndex,
     totalWords,
     currentWord,
-    currentWordMode,
+    answer,
     prompt,
     promptLabel,
     quiz,
+    correctCount,
+    incorrectCount,
     handleBack,
-    togglePage,
-    startStudySession,
-    handleFlip,
+    handleBackToModule,
+    startSession,
     handleNextWord,
-    handleGotIt,
-    handleReviewLater,
     handleWritingAnswer,
+    recordAnswer,
     setStudyMode,
-    loading,
   };
 };
