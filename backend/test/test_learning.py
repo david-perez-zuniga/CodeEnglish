@@ -271,3 +271,128 @@ def test_learning_endpoints_errors(client):
         json={"mode": "speaking", "is_correct": True},
     )
     assert invalid_mode.status_code == 422
+
+
+# Módulos habilitados: payload de creación, término esperado y extra esperado
+MODULE_CASES = [
+    (
+        "vocabulary",
+        "/api/rt_vocabularies/create_vocabulary",
+        {"pages_id": 1, "page_number": 1, "word": "Car", "meaning": "Carro"},
+        "Car",
+        {},
+    ),
+    (
+        "idioms",
+        "/api/rt_idioms/create_idiom",
+        {
+            "pages_id": 1,
+            "page_number": 1,
+            "phrase": "At the end of the day",
+            "meaning": "Al final del día",
+            "example": "At the end of the day, family is what matters.",
+        },
+        "At the end of the day",
+        {"example": "At the end of the day, family is what matters."},
+    ),
+    (
+        "verbs",
+        "/api/rt_verbs/create_verb",
+        {
+            "pages_id": 1,
+            "page_number": 1,
+            "base_form": "Work",
+            "meaning": "Trabajar",
+            "present": "Work/s",
+            "simple_past": "Worked",
+            "present_part": "Working",
+            "past_part": "Worked",
+        },
+        "Work",
+        {"simple_past": "Worked", "past_part": "Worked"},
+    ),
+    (
+        "synonyms",
+        "/api/rt_synonyms/create_synonym",
+        {"pages_id": 1, "page_number": 1, "word": "Abrupt", "synonym": "Sudden"},
+        "Abrupt",
+        {},
+    ),
+    (
+        "sayings",
+        "/api/rt_sayings/create_saying",
+        {
+            "pages_id": 1,
+            "page_number": 1,
+            "saying": "At your service",
+            "meaning": "A sus órdenes",
+            "example": "Whenever you need help, I am at your service.",
+        },
+        "At your service",
+        {"example": "Whenever you need help, I am at your service."},
+    ),
+    (
+        "countries",
+        "/api/rt_countries/create_country",
+        {"pages_id": 1, "page_number": 1, "country": "Japan", "adjective": "Japanese", "person": "A Japanese person"},
+        "Japan",
+        {"person": "A Japanese person"},
+    ),
+]
+
+
+# Cada módulo registrado expone progreso, cola y respuesta con el mismo contrato
+@pytest.mark.parametrize(("module", "post_url", "payload", "expected_word", "expected_extra"), MODULE_CASES)
+def test_module_learning_flow(client, module, post_url, payload, expected_word, expected_extra):
+    created = client.post(post_url, json=payload)
+    assert created.status_code == 201, created.text
+
+    progress = client.get(f"/api/v1/{module}/progress")
+    assert progress.status_code == 200
+    assert progress.json()["total_words"] == 1
+    assert progress.json()["new_count"] == 1
+
+    session = client.get(f"/api/v1/{module}/session?limit=15")
+    assert session.status_code == 200
+    batch = session.json()
+    assert len(batch) == 1
+    assert batch[0]["word"] == expected_word
+    assert batch[0]["extra"] == expected_extra
+    assert batch[0]["mastery_level"] == 0
+
+    word_id = batch[0]["id"]
+    answer_url = f"/api/v1/{module}/words/{word_id}/answer"
+
+    flashcard = client.patch(answer_url, json={"mode": "flashcard", "is_correct": True})
+    assert flashcard.status_code == 200
+    assert flashcard.json()["mastery_level"] == 1
+
+    writing = client.patch(answer_url, json={"mode": "writing", "is_correct": True})
+    assert writing.json()["mastery_level"] == 2
+
+    mastered = client.patch(answer_url, json={"mode": "flashcard", "is_correct": True})
+    assert mastered.json()["mastery_level"] == 3
+    assert mastered.json()["attempts"] == 3
+    assert mastered.json()["last_reviewed_at"] is not None
+
+    assert client.get(f"/api/v1/{module}/progress").json()["mastered_count"] == 1
+
+
+# El progreso de un módulo no se mezcla con el de otro
+def test_module_progress_is_isolated(client):
+    vocabulary = client.post(
+        "/api/rt_vocabularies/create_vocabulary",
+        json={"pages_id": 1, "page_number": 1, "word": "Car", "meaning": "Carro"},
+    ).json()
+    client.post(
+        "/api/rt_countries/create_country",
+        json={"pages_id": 1, "page_number": 1, "country": "Japan", "adjective": "Japanese", "person": "A Japanese person"},
+    )
+
+    client.patch(
+        f"/api/v1/vocabulary/words/{vocabulary['id']}/answer",
+        json={"mode": "writing", "is_correct": True},
+    )
+
+    assert client.get("/api/v1/vocabulary/progress").json()["learning_count"] == 1
+    assert client.get("/api/v1/countries/progress").json()["learning_count"] == 0

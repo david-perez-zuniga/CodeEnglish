@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.models.md_Pages import Page as tbl_Page
 from app.models.md_Sayings import Saying as tbl_Saying
 from app.schemas.sch_saying import SayingCreate, SayingResponse, SayingUpdate
 
@@ -19,7 +20,14 @@ router = APIRouter()
 async def create_saying(saying: SayingCreate,
                         conex: AsyncSession = Depends(get_db)):
     try:
-        saying_new = tbl_Saying(**saying.model_dump())
+        data = saying.model_dump()
+        page_number = data.pop("page_number", None)
+        if page_number is None:
+            page = (
+                await conex.execute(select(tbl_Page).where(tbl_Page.id == saying.pages_id))
+            ).scalars().first()
+            page_number = page.page_number if page else 0
+        saying_new = tbl_Saying(**data, page_number=page_number)
 
         conex.add(saying_new)
         await conex.commit()

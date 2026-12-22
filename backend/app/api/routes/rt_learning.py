@@ -39,7 +39,8 @@ async def get_module_session(
 ):
     learning_module = _resolve_module(module)
     try:
-        return await learning.build_session(conex, learning_module, limit=limit)
+        batch = await learning.build_session(conex, learning_module, limit=limit)
+        return [learning.serialize_word(learning_module, word) for word in batch]
     except Exception:
         logger.exception("Error al armar la sesión de %s", module)
         raise HTTPException(status_code=500, detail="Problemas en la petición") from None
@@ -70,4 +71,4 @@ async def register_word_answer(
     if word is None:
         raise HTTPException(status_code=404, detail="Palabra no encontrada") from None
 
-    return word
+    return learning.serialize_word(learning_module, word)

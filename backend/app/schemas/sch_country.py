@@ -17,6 +17,7 @@ class CountryResponse(BaseModel):
 # Esquema para crear
 class CountryCreate(BaseModel):
     pages_id: int
+    page_number: int | None = None
     country: str = Field(max_length=60)
     adjective: str = Field(max_length=60)
     person: str = Field(max_length=60)

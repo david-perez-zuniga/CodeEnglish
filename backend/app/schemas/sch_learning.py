@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 # Progreso global de un módulo
@@ -19,6 +19,7 @@ class LearningWord(BaseModel):
     id: int
     word: str
     meaning: str
+    extra: dict[str, str] = Field(default_factory=dict)
     page_number: int
     mastery_level: int
     attempts: int

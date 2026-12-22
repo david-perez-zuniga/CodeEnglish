@@ -49,6 +49,7 @@ async def seed_page_39():
             for item in verb_data:
                 verb = Verb(
                     pages_id=page.id,
+                    page_number=page.page_number,
                     base_form=item["base_form"],
                     meaning=item["meaning"],
                     present=item["present"],

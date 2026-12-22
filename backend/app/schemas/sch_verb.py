@@ -20,6 +20,7 @@ class VerbResponse(BaseModel):
 # Esquema para crear verbo
 class VerbCreate(BaseModel):
     pages_id: int
+    page_number: int | None = None
     base_form: str = Field(max_length=25)
     meaning: str = Field(max_length=25)
     present: str = Field(max_length=25)

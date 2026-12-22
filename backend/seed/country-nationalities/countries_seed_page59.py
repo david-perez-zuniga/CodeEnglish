@@ -74,6 +74,7 @@ async def seed_page_59():
             for item in country_data:
                 country = Country(
                     pages_id=page.id,
+                    page_number=page.page_number,
                     country=item["country"],
                     adjective=item["adjective"],
                     person=item["person"]

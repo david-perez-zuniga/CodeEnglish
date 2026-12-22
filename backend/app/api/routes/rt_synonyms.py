@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.models.md_Pages import Page as tbl_Page
 from app.models.md_Synonyms import Synonym as tbl_Synonym
 from app.schemas.sch_synonym import SynonymCreate, SynonymResponse, SynonymUpdate
 
@@ -19,7 +20,14 @@ router = APIRouter()
 async def create_synonym(synonym: SynonymCreate,
                          conex: AsyncSession = Depends(get_db)):
     try:
-        synonym_new = tbl_Synonym(**synonym.model_dump())
+        data = synonym.model_dump()
+        page_number = data.pop("page_number", None)
+        if page_number is None:
+            page = (
+                await conex.execute(select(tbl_Page).where(tbl_Page.id == synonym.pages_id))
+            ).scalars().first()
+            page_number = page.page_number if page else 0
+        synonym_new = tbl_Synonym(**data, page_number=page_number)
 
         conex.add(synonym_new)
         await conex.commit()

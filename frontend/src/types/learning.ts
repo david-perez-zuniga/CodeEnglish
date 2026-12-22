@@ -11,6 +11,7 @@ export interface LearningWord {
   id: number;
   word: string;
   meaning: string;
+  extra?: Record<string, string>;
   page_number: number;
   mastery_level: number;
   attempts: number;

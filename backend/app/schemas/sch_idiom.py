@@ -17,6 +17,7 @@ class IdiomResponse(BaseModel):
 # Esquema para crear
 class IdiomCreate(BaseModel):
     pages_id: int
+    page_number: int | None = None
     phrase: str = Field(max_length=100)
     meaning: str = Field(max_length=255)
     example: str = Field(max_length=255)

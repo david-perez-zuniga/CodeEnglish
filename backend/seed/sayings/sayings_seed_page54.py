@@ -56,6 +56,7 @@ async def seed_page_54():
             for item in saying_data:
                 saying = Saying(
                     pages_id=page.id,
+                    page_number=page.page_number,
                     saying=item["saying"],
                     meaning=item["meaning"],
                     example=item["example"]

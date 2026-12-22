@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.models.md_Countries import Country as tbl_Country
+from app.models.md_Pages import Page as tbl_Page
 from app.schemas.sch_country import CountryCreate, CountryResponse, CountryUpdate
 
 logger = logging.getLogger(__name__)
@@ -19,7 +20,14 @@ router = APIRouter()
 async def create_country(country: CountryCreate,
                          conex: AsyncSession = Depends(get_db)):
     try:
-        country_new = tbl_Country(**country.model_dump())
+        data = country.model_dump()
+        page_number = data.pop("page_number", None)
+        if page_number is None:
+            page = (
+                await conex.execute(select(tbl_Page).where(tbl_Page.id == country.pages_id))
+            ).scalars().first()
+            page_number = page.page_number if page else 0
+        country_new = tbl_Country(**data, page_number=page_number)
 
         conex.add(country_new)
         await conex.commit()

@@ -5,6 +5,11 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.md_Countries import Country
+from app.models.md_Idioms import Idiom
+from app.models.md_Sayings import Saying
+from app.models.md_Synonyms import Synonym
+from app.models.md_Verbs import Verb
 from app.models.md_Vocabulary import Vocabulary
 
 # Máximo de palabras en repaso prioritario por sesión
@@ -19,13 +24,33 @@ MASTERED = 3
 
 @dataclass(frozen=True)
 class LearningModule:
-    """Describe un módulo de palabras con progreso de dominio."""
+    """Describe un módulo de palabras con progreso de dominio.
+
+    word_field: campo con el término en inglés (prompt del modo inglés).
+    meaning_field: campo con la traducción al español.
+    extra_fields: campos adicionales que viajan en la respuesta (se muestran o
+    quedan disponibles para la UI sin cambiar el contrato base).
+    """
     name: str
     model: type[Any]
+    word_field: str
+    meaning_field: str
+    extra_fields: tuple[str, ...] = ()
 
 
 MODULES: dict[str, LearningModule] = {
-    "vocabulary": LearningModule(name="vocabulary", model=Vocabulary),
+    "vocabulary": LearningModule("vocabulary", Vocabulary, "word", "meaning"),
+    "idioms": LearningModule("idioms", Idiom, "phrase", "meaning", ("example",)),
+    "verbs": LearningModule(
+        "verbs",
+        Verb,
+        "base_form",
+        "meaning",
+        ("simple_past", "past_part"),
+    ),
+    "synonyms": LearningModule("synonyms", Synonym, "word", "synonym"),
+    "sayings": LearningModule("sayings", Saying, "saying", "meaning", ("example",)),
+    "countries": LearningModule("countries", Country, "country", "adjective", ("person",)),
 }
 
 
@@ -40,6 +65,19 @@ def get_module(name: str) -> LearningModule:
     if module is None:
         raise ModuleNotRegisteredError(name)
     return module
+
+
+def serialize_word(module: LearningModule, word: Any) -> dict[str, Any]:
+    return {
+        "id": word.id,
+        "word": getattr(word, module.word_field),
+        "meaning": getattr(word, module.meaning_field),
+        "extra": {field: getattr(word, field) or "" for field in module.extra_fields},
+        "page_number": word.page_number,
+        "mastery_level": word.mastery_level,
+        "attempts": word.attempts,
+        "last_reviewed_at": word.last_reviewed_at,
+    }
 
 
 def next_mastery_level(current: int, mode: str, is_correct: bool) -> int:

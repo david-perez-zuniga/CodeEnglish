@@ -106,6 +106,7 @@ async def seed_page_46():
             for item in synonym_data:
                 synonym = Synonym(
                     pages_id=page.id,
+                    page_number=page.page_number,
                     word=item["word"],
                     synonym=item["synonym"]
                 )

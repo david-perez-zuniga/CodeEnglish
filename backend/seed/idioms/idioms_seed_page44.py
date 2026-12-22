@@ -97,6 +97,7 @@ async def seed_page_44():
             for item in idioms_page44_data:
                 idiom = Idiom(
                     pages_id=page.id,
+                    page_number=page.page_number,
                     phrase=item["en"],
                     meaning=item["es"],
                     example=item["example"]

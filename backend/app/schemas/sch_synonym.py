@@ -16,6 +16,7 @@ class SynonymResponse(BaseModel):
 # Creando esquema para crear synonym
 class SynonymCreate(BaseModel):
     pages_id: int
+    page_number: int | None = None
     word: str = Field(max_length=30)
     synonym: str = Field(max_length=30)
 

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.models.md_Idioms import Idiom as tbl_Idiom
+from app.models.md_Pages import Page as tbl_Page
 from app.schemas.sch_idiom import IdiomCreate, IdiomResponse, IdiomUpdate
 
 logger = logging.getLogger(__name__)
@@ -19,7 +20,14 @@ router = APIRouter()
 async def create_idiom(idiom: IdiomCreate,
                        conex: AsyncSession = Depends(get_db)):
     try:
-        idiom_new = tbl_Idiom(**idiom.model_dump())
+        data = idiom.model_dump()
+        page_number = data.pop("page_number", None)
+        if page_number is None:
+            page = (
+                await conex.execute(select(tbl_Page).where(tbl_Page.id == idiom.pages_id))
+            ).scalars().first()
+            page_number = page.page_number if page else 0
+        idiom_new = tbl_Idiom(**data, page_number=page_number)
 
         conex.add(idiom_new)
         await conex.commit()
