@@ -44,6 +44,7 @@ import {
   PhaseBadge,
   ProgressInfo
 } from '../../components/StudyShared';
+import { WritingMode } from '../../components/WritingMode';
 import { useVerbsStudy } from './hooks';
 import { STUDY_MODES } from './constants';
 import { 
@@ -64,11 +65,13 @@ export const VerbsStudy = () => {
     currentVerbIndex,
     totalVerbs,
     currentVerb,
+    writingAnswer,
     handleBack,
     togglePageSelection,
     handleStartStudy,
     handleReveal,
     handleNextVerb,
+    handleWritingAnswer,
     setStudyMode,
     pagesData,
     pagesLoaded,
@@ -132,6 +135,16 @@ export const VerbsStudy = () => {
           <SelectionSubtitle>Loading verbs...</SelectionSubtitle>
         ) : totalVerbs === 0 || !currentVerb ? (
           <SelectionSubtitle>No verbs available for the selected pages.</SelectionSubtitle>
+        ) : studyMode === 'writing' ? (
+          <WritingMode
+            word={currentVerb.base}
+            meaning={currentVerb.spanish}
+            answer={writingAnswer}
+            timeLimit={5}
+            onAnswer={handleWritingAnswer}
+            currentIndex={currentVerbIndex}
+            totalWords={totalVerbs}
+          />
         ) : (
           <>
             <PhaseBadge>

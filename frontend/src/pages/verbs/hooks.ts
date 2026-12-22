@@ -21,6 +21,7 @@ export const useVerbsStudy = () => {
   const [currentVerbIndex, setCurrentVerbIndex] = useState(0);
   const [allVerbs, setAllVerbs] = useState<VerbData[]>([]);
   const [loading, setLoading] = useState(false);
+  const [currentVerbMode, setCurrentVerbMode] = useState<'english' | 'spanish'>('english');
 
   useEffect(() => {
     const fetchPages = async () => {
@@ -50,6 +51,10 @@ export const useVerbsStudy = () => {
 
   const currentVerb = allVerbs[currentVerbIndex];
   const totalVerbs = allVerbs.length;
+
+  const writingAnswer = currentVerbMode === 'english'
+    ? currentVerb?.base ?? ''
+    : currentVerb?.spanish ?? '';
 
   const handleBack = () => {
     if (view === 'study') {
@@ -93,12 +98,14 @@ export const useVerbsStudy = () => {
       setView('study');
       setCurrentVerbIndex(0);
       setRevealed(false);
+      setCurrentVerbMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } catch (error) {
       console.error('Error fetching verbs:', error);
       setAllVerbs([]);
       setView('study');
       setCurrentVerbIndex(0);
       setRevealed(false);
+      setCurrentVerbMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } finally {
       setLoading(false);
     }
@@ -112,9 +119,17 @@ export const useVerbsStudy = () => {
     if (currentVerbIndex < totalVerbs - 1) {
       setCurrentVerbIndex(prev => prev + 1);
       setRevealed(false);
+      setCurrentVerbMode(Math.random() < 0.5 ? 'english' : 'spanish');
     } else {
       navigate('/dashboard');
     }
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const handleWritingAnswer = (_isCorrect: boolean, _isEnglish: boolean) => {
+    setTimeout(() => {
+      handleNextVerb();
+    }, 1500);
   };
 
   return {
@@ -125,11 +140,14 @@ export const useVerbsStudy = () => {
     currentVerbIndex,
     totalVerbs,
     currentVerb,
+    currentVerbMode,
+    writingAnswer,
     handleBack,
     togglePageSelection,
     handleStartStudy,
     handleReveal,
     handleNextVerb,
+    handleWritingAnswer,
     setStudyMode,
     pagesData,
     pagesLoaded,
