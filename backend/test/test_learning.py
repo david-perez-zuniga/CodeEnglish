@@ -484,3 +484,91 @@ def test_session_verb_type_validation(client):
         "El filtro verb_type solo aplica al módulo verbs"
     )
     assert client.get("/api/v1/verbs/session?verb_type=foo").status_code == 422
+
+
+# Regresión: filtro verb_type en las tres prioridades, límite y sin duplicados
+async def test_build_session_verb_type_all_priorities_and_limit():
+    from app.models.md_Pages import Page
+    from app.models.md_Verbs import Verb
+
+    async with TestingSessionLocal() as session:
+        reg = Page(page_number=32, module_type="verbs", subtitle="Regular Verbs")
+        irr = Page(page_number=36, module_type="verbs", subtitle="Irregular Verbs")
+        session.add_all([reg, irr])
+        await session.commit()
+        await session.refresh(reg)
+        await session.refresh(irr)
+
+        def add(name, page, level, reviewed_at=None):
+            session.add(
+                Verb(
+                    pages_id=page.id,
+                    page_number=page.page_number,
+                    base_form=name,
+                    meaning=f"{name} meaning",
+                    present="",
+                    simple_past="x",
+                    present_part="",
+                    past_part="x",
+                    mastery_level=level,
+                    last_reviewed_at=reviewed_at,
+                )
+            )
+
+        for index in range(6):
+            add(f"irr-rev-{index}", irr, 1, BASE_TIME + timedelta(minutes=index))
+        for index in range(3):
+            add(f"irr-new-{index}", irr, 0)
+        add("irr-mast", irr, 3, BASE_TIME - timedelta(days=1))
+        add("reg-rev", reg, 2, BASE_TIME - timedelta(days=2))
+        add("reg-new", reg, 0)
+        add("reg-mast", reg, 3, BASE_TIME - timedelta(days=3))
+        await session.commit()
+
+        module = learning.get_module("verbs")
+        irregular = await learning.build_session(session, module, limit=50, verb_type="irregular")
+        irregular_4 = await learning.build_session(session, module, limit=4, verb_type="irregular")
+        irregular_7 = await learning.build_session(session, module, limit=7, verb_type="irregular")
+        regular = await learning.build_session(session, module, limit=50, verb_type="regular")
+
+    irregular_names = [word.base_form for word in irregular]
+    assert irregular_names == [
+        "irr-rev-0",
+        "irr-rev-1",
+        "irr-rev-2",
+        "irr-rev-3",
+        "irr-rev-4",
+        "irr-new-0",
+        "irr-new-1",
+        "irr-new-2",
+        "irr-mast",
+    ]
+    assert len(irregular_names) == len(set(irregular_names))
+    assert [word.base_form for word in irregular_4] == [
+        "irr-rev-0",
+        "irr-rev-1",
+        "irr-rev-2",
+        "irr-rev-3",
+    ]
+    assert [word.base_form for word in irregular_7] == [
+        "irr-rev-0",
+        "irr-rev-1",
+        "irr-rev-2",
+        "irr-rev-3",
+        "irr-rev-4",
+        "irr-new-0",
+        "irr-new-1",
+    ]
+    assert [word.base_form for word in regular] == ["reg-rev", "reg-new", "reg-mast"]
+
+
+# Regresión HTTP: validación de verb_type en todos los módulos no-verbs
+def test_session_verb_type_validation_all_modules(client):
+    assert client.get("/api/v1/verbs/session?verb_type=regular").status_code == 200
+    assert client.get("/api/v1/verbs/session?verb_type=irregular").status_code == 200
+    for value in ("foo", "Regular", ""):
+        assert client.get(f"/api/v1/verbs/session?verb_type={value}").status_code == 422
+    for module in ("vocabulary", "idioms", "synonyms", "sayings", "countries"):
+        response = client.get(f"/api/v1/{module}/session?verb_type=irregular")
+        assert response.status_code == 400
+        assert response.json()["detail"] == "El filtro verb_type solo aplica al módulo verbs"
