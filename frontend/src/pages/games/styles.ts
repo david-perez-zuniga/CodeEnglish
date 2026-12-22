@@ -94,11 +94,15 @@ export const PageSubtitle = styled.p`
 
 export const GameGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.4rem;
   align-items: start;
 
-  @media (max-width: 900px) {
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 720px) {
     grid-template-columns: 1fr;
   }
 `;
@@ -232,6 +236,19 @@ export const ChoiceButton = styled.button<{ $active: boolean }>`
     color: white;
     border-color: rgba(168, 85, 247, 0.55);
   }
+`;
+
+export const PoolChip = styled.span`
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.85rem;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: white;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  border: 1px solid rgba(196, 181, 253, 0.65);
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.32);
 `;
 
 export const ScoreRow = styled.div`

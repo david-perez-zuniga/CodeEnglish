@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { ArrowLeft, Gamepad2, Layers, Play, Timer, Trophy } from 'lucide-react';
+import { ArrowLeft, Gamepad2, Layers, Play, Swords, Timer, Trophy } from 'lucide-react';
+import { BossFightGame } from '../../components/BossFight/BossFightGame';
+import { BOSS_FIGHT_MODULE_LABELS } from '../../components/BossFight/constants';
+import { getHighScore as getBossFightHighScore } from '../../components/BossFight/storage';
 import { PairMatchingGame } from '../../components/PairMatching/PairMatchingGame';
 import {
   PAIR_MATCHING_MODULE_LABELS,
@@ -39,6 +42,7 @@ import {
   PageSubtitle,
   PageTitle,
   PlayButton,
+  PoolChip,
   ScoreDivider,
   ScoreGroup,
   ScoreInfo,
@@ -51,7 +55,7 @@ import {
   TopBar,
 } from './styles';
 
-type GamesView = 'hub' | 'rainType' | 'pairMatching';
+type GamesView = 'hub' | 'rainType' | 'pairMatching' | 'bossFight';
 
 export const GamesHub = () => {
   const [view, setView] = useState<GamesView>('hub');
@@ -66,6 +70,8 @@ export const GamesHub = () => {
   const [pairBestTime, setPairBestTime] = useState<number | null>(() =>
     getPairMatchingBestTime('synonyms'),
   );
+
+  const [bossHighScore, setBossHighScore] = useState(() => getBossFightHighScore('verbs'));
 
   const handleModuleSelect = (nextModule: RainTypeModule) => {
     setModule(nextModule);
@@ -89,6 +95,11 @@ export const GamesHub = () => {
     setView('hub');
   };
 
+  const handleBossExit = () => {
+    setBossHighScore(getBossFightHighScore('verbs'));
+    setView('hub');
+  };
+
   if (view === 'rainType') {
     return (
       <RainTypeGame
@@ -101,6 +112,10 @@ export const GamesHub = () => {
 
   if (view === 'pairMatching') {
     return <PairMatchingGame module={pairModule} onExit={handlePairExit} />;
+  }
+
+  if (view === 'bossFight') {
+    return <BossFightGame module="verbs" onExit={handleBossExit} />;
   }
 
   return (
@@ -254,6 +269,48 @@ export const GamesHub = () => {
             </ScoreRow>
 
             <PlayButton type="button" onClick={() => setView('pairMatching')}>
+              <Play size={18} />
+              Play
+            </PlayButton>
+          </GameCard>
+
+          <GameCard>
+            <CardTop>
+              <GameIcon>
+                <Swords size={26} />
+              </GameIcon>
+              <CardCopy>
+                <GameTitleRow>
+                  <GameTitle>Boss Fight</GameTitle>
+                  <GameTag>Verb Boss</GameTag>
+                </GameTitleRow>
+                <GameDescription>
+                  Face the Irregular Overlord in a fast 3-phase duel: base form,
+                  simple past, and past participle. Land combos, protect your
+                  shields, and drain the boss bar before it knocks you out.
+                </GameDescription>
+              </CardCopy>
+            </CardTop>
+
+            <SetupBlock>
+              <SetupLabel>Verbs Pool</SetupLabel>
+              <ChoiceRow>
+                <PoolChip>{BOSS_FIGHT_MODULE_LABELS.verbs}</PoolChip>
+              </ChoiceRow>
+            </SetupBlock>
+
+            <ScoreRow>
+              <ScoreMeta>
+                <Trophy size={22} />
+                <ScoreInfo>
+                  <span>High Score</span>
+                  <strong>{BOSS_FIGHT_MODULE_LABELS.verbs}</strong>
+                </ScoreInfo>
+              </ScoreMeta>
+              <ScoreValue>{bossHighScore}</ScoreValue>
+            </ScoreRow>
+
+            <PlayButton type="button" onClick={() => setView('bossFight')}>
               <Play size={18} />
               Play
             </PlayButton>
