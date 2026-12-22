@@ -45,6 +45,7 @@ import {
   ProgressInfo
 } from '../../components/StudyShared';
 import { WritingMode } from '../../components/WritingMode';
+import { QuizCard } from '../../components/QuizCard';
 import { useIdiomsStudy } from './hooks';
 import { STUDY_MODES } from './constants';
 import { MeaningText, ExampleContainer, ExampleLabel, ExampleText } from './styles';
@@ -54,8 +55,9 @@ export const IdiomsStudy = () => {
   const {
     view, selectedPages, studyMode, revealed, currentIdiomIndex,
     totalIdioms, currentIdiom, writingAnswer,
+    prompt, promptLabel, quiz, selectedOptionId,
     handleBack, togglePageSelection, handleStartStudy, handleReveal,
-    handleNextIdiom, handleWritingAnswer, setStudyMode, pagesData
+    handleNextIdiom, handleWritingAnswer, handleSelectOption, setStudyMode, pagesData
   } = useIdiomsStudy();
 
   return (
@@ -112,6 +114,18 @@ export const IdiomsStudy = () => {
             answer={writingAnswer}
             timeLimit={5}
             onAnswer={handleWritingAnswer}
+            currentIndex={currentIdiomIndex}
+            totalWords={totalIdioms}
+          />
+        ) : studyMode === 'flashcards' && currentIdiom && quiz ? (
+          <QuizCard
+            prompt={prompt}
+            promptLabel={promptLabel}
+            options={quiz.options}
+            correctId={quiz.correctId}
+            selectedId={selectedOptionId}
+            onSelect={handleSelectOption}
+            onNext={handleNextIdiom}
             currentIndex={currentIdiomIndex}
             totalWords={totalIdioms}
           />

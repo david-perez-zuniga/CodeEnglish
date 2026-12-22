@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ViewState, StudyMode, IdiomPage, IdiomData } from './types';
 import { API } from '../../utils/api';
+import { buildQuizOptions } from '../../utils/quiz';
 
 interface ApiPage {
   id: number;
@@ -29,6 +30,7 @@ export const useIdiomsStudy = () => {
   const [allIdioms, setAllIdioms] = useState<IdiomData[]>([]);
   const [loading, setLoading] = useState(false);
   const [currentIdiomMode, setCurrentIdiomMode] = useState<'english' | 'spanish'>('english');
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchPages = async () => {
@@ -58,12 +60,28 @@ export const useIdiomsStudy = () => {
     ? currentIdiom?.phrase ?? ''
     : currentIdiom?.meaning ?? '';
 
+  const askEnglish = currentIdiomMode === 'english';
+  const promptLabel = askEnglish ? 'English → Spanish' : 'Spanish → English';
+  const prompt = currentIdiom
+    ? (askEnglish ? currentIdiom.phrase : currentIdiom.meaning)
+    : '';
+  const quiz = currentIdiom
+    ? buildQuizOptions(
+      { id: 'correct', label: askEnglish ? currentIdiom.meaning : currentIdiom.phrase },
+      allIdioms.map((it, i) => ({
+        id: `opt-${i}`,
+        label: askEnglish ? it.meaning : it.phrase,
+      })),
+    )
+    : null;
+
   const handleBack = () => {
     if (view === 'study') {
       setView('selection');
       setRevealed(false);
       setCurrentIdiomIndex(0);
       setAllIdioms([]);
+      setSelectedOptionId(null);
     } else {
       navigate('/dashboard');
     }
@@ -101,6 +119,7 @@ export const useIdiomsStudy = () => {
       setCurrentIdiomIndex(0);
       setRevealed(false);
       setCurrentIdiomMode(Math.random() < 0.5 ? 'english' : 'spanish');
+      setSelectedOptionId(null);
     } catch (error) {
       console.error('Error fetching idioms:', error);
     } finally {
@@ -115,6 +134,7 @@ export const useIdiomsStudy = () => {
       setCurrentIdiomIndex(prev => prev + 1);
       setRevealed(false);
       setCurrentIdiomMode(Math.random() < 0.5 ? 'english' : 'spanish');
+      setSelectedOptionId(null);
     } else {
       navigate('/dashboard');
     }
@@ -127,6 +147,13 @@ export const useIdiomsStudy = () => {
     }, 1500);
   };
 
+  const handleSelectOption = (optionId: string) => {
+    setSelectedOptionId(optionId);
+    setTimeout(() => {
+      handleNextIdiom();
+    }, 2000);
+  };
+
   return {
     view,
     selectedPages,
@@ -137,12 +164,17 @@ export const useIdiomsStudy = () => {
     currentIdiom,
     currentIdiomMode,
     writingAnswer,
+    prompt,
+    promptLabel,
+    quiz,
+    selectedOptionId,
     handleBack,
     togglePageSelection,
     handleStartStudy,
     handleReveal,
     handleNextIdiom,
     handleWritingAnswer,
+    handleSelectOption,
     setStudyMode,
     pagesData,
     loading,
