@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from conftest import TestingSessionLocal
 
+from app.main import app
 from app.models.md_Vocabulary import Vocabulary
 from app.services import learning
 
@@ -396,3 +397,42 @@ def test_module_progress_is_isolated(client):
 
     assert client.get("/api/v1/vocabulary/progress").json()["learning_count"] == 1
     assert client.get("/api/v1/countries/progress").json()["learning_count"] == 0
+
+
+# Solo existen los tres endpoints públicos de aprendizaje
+def test_only_three_v1_routes_exposed():
+    paths = {path for path in app.openapi()["paths"] if path.startswith("/api/v1/")}
+    assert paths == {
+        "/api/v1/{module}/progress",
+        "/api/v1/{module}/session",
+        "/api/v1/{module}/words/{word_id}/answer",
+    }
+
+
+# La cola de sesiones alcanza todas las palabras del módulo (ninguna queda afuera)
+async def test_session_queue_reaches_every_word():
+    async with TestingSessionLocal() as session:
+        words = [
+            await create_word(
+                session,
+                f"w{index}",
+                index % 3 + 1,
+                mastery_level=(0, 1, 2, 3)[index % 4],
+                reviewed_at=BASE_TIME + timedelta(minutes=index),
+            )
+            for index in range(12)
+        ]
+        module = learning.get_module("vocabulary")
+        seen: set[int] = set()
+
+        for _ in range(40):
+            batch = await learning.build_session(session, module, 15)
+            ids = [word.id for word in batch]
+            assert len(ids) == len(set(ids))
+            seen.update(ids)
+            for word_id in ids:
+                await learning.register_answer(session, module, word_id, "writing", True)
+            if seen == set(words):
+                break
+
+    assert seen == set(words)
