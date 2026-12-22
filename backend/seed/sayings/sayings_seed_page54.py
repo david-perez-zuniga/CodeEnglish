@@ -6,22 +6,22 @@ from app.models.md_Sayings import Saying
 
 # La lista solo trae saying y meaning, por eso example queda vacío.
 saying_data = [
-    {"saying": "(to) cheat on", "meaning": "Ser infiel", "example": ""},
-    {"saying": "Cold shoulders", "meaning": "Ser poco amistoso", "example": ""},
-    {"saying": "(to) dress up", "meaning": "Vestir con elegancia", "example": ""},
-    {"saying": "Early bird", "meaning": "Madrugador", "example": ""},
-    {"saying": "(to) follow up", "meaning": "Dar seguimiento", "example": ""},
-    {"saying": "For sure", "meaning": "De seguro", "example": ""},
-    {"saying": "(to) have a crush on", "meaning": "Enamorarse tontamente", "example": ""},
-    {"saying": "(to) let down", "meaning": "Defraudar", "example": ""},
-    {"saying": "Off the record", "meaning": "Confidencialmente", "example": ""},
-    {"saying": "On the go", "meaning": "En actividad constante", "example": ""},
-    {"saying": "On the house", "meaning": "Por cuenta de la casa", "example": ""},
-    {"saying": "Open secret", "meaning": "Secreto a voces", "example": ""},
-    {"saying": "Play down", "meaning": "Restar importancia", "example": ""},
-    {"saying": "Play around", "meaning": "Divertirse", "example": ""},
-    {"saying": "Put on", "meaning": "Fingir", "example": ""},
-    {"saying": "Rain or shine", "meaning": "Llueva o truene", "example": ""},
+    {"saying": "(to) cheat on", "meaning": "Ser infiel", "example": "She found out that her boyfriend had been cheating on her for months."},
+    {"saying": "Cold shoulders", "meaning": "Ser poco amistoso", "example": "The new neighbors greeted us with cold shoulders and never invited us inside."},
+    {"saying": "(to) dress up", "meaning": "Vestir con elegancia", "example": "They dressed up in their finest suits for the awards ceremony."},
+    {"saying": "Early bird", "meaning": "Madrugador", "example": "The early bird catches the worm, so he arrives at the market before dawn."},
+    {"saying": "(to) follow up", "meaning": "Dar seguimiento", "example": "The nurse called the patient to follow up after the surgery."},
+    {"saying": "For sure", "meaning": "De seguro", "example": "I don't know for sure whether the train arrives at noon."},
+    {"saying": "(to) have a crush on", "meaning": "Enamorarse tontamente", "example": "He has had a crush on his classmate since the first day of school."},
+    {"saying": "(to) let down", "meaning": "Defraudar", "example": "I promised to help with the move, and I won't let you down."},
+    {"saying": "Off the record", "meaning": "Confidencialmente", "example": "Off the record, the manager admitted that the deadline was unrealistic."},
+    {"saying": "On the go", "meaning": "En actividad constante", "example": "With three kids and a full-time job, she is always on the go."},
+    {"saying": "On the house", "meaning": "Por cuenta de la casa", "example": "The owner apologized for the delay and offered dessert on the house."},
+    {"saying": "Open secret", "meaning": "Secreto a voces", "example": "Their engagement was an open secret long before the official announcement."},
+    {"saying": "Play down", "meaning": "Restar importancia", "example": "The company tried to play down the impact of the recall."},
+    {"saying": "Play around", "meaning": "Divertirse", "example": "The kids were told not to play around near the busy road."},
+    {"saying": "Put on", "meaning": "Fingir", "example": "She put on a cheerful smile even though she was exhausted."},
+    {"saying": "Rain or shine", "meaning": "Llueva o truene", "example": "The outdoor concert will go ahead rain or shine."},
 ]
 
 
