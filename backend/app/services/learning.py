@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.md_Countries import Country
 from app.models.md_Idioms import Idiom
+from app.models.md_Pages import Page
 from app.models.md_Sayings import Saying
 from app.models.md_Synonyms import Synonym
 from app.models.md_Verbs import Verb
@@ -131,14 +132,36 @@ async def get_progress(session: AsyncSession, module: LearningModule) -> dict[st
     }
 
 
-async def build_session(session: AsyncSession, module: LearningModule, limit: int = 15) -> list[Any]:
-    """Cola dinámica: repaso prioritario, luego nuevas en orden del libro y por último repaso total."""
+# Subtítulo de página para cada tipo de verbo (los seeds usan esos nombres)
+VERB_TYPE_SUBTITLES: dict[str, str] = {
+    "regular": "Regular Verbs",
+    "irregular": "Irregular Verbs",
+}
+
+
+async def build_session(
+    session: AsyncSession,
+    module: LearningModule,
+    limit: int = 15,
+    verb_type: str | None = None,
+) -> list[Any]:
+    """Cola dinámica: repaso prioritario, luego nuevas en orden del libro y por último repaso total.
+
+    verb_type ('regular' | 'irregular') restringe la cola a las páginas de verbos
+    de ese tipo (sólo aplica al módulo 'verbs').
+    """
     model = module.model
     batch: list[Any] = []
 
+    def scoped(stmt: Any) -> Any:
+        if verb_type is None:
+            return stmt
+        subtitle = VERB_TYPE_SUBTITLES[verb_type]
+        return stmt.join(Page, Page.id == model.pages_id).where(Page.subtitle == subtitle)
+
     review_limit = min(REVIEW_PRIORITY_LIMIT, limit)
     if review_limit > 0:
-        review_stmt = (
+        review_stmt = scoped(
             select(model)
             .where(model.mastery_level.in_([LEARNING_FLASHCARD, LEARNING_WRITING]))
             .order_by(model.last_reviewed_at.asc().nullsfirst(), model.id.asc())
@@ -148,7 +171,7 @@ async def build_session(session: AsyncSession, module: LearningModule, limit: in
 
     new_slots = limit - len(batch)
     if new_slots > 0:
-        new_stmt = (
+        new_stmt = scoped(
             select(model)
             .where(model.mastery_level == NEW)
             .order_by(model.page_number.asc(), model.id.asc())
@@ -158,7 +181,7 @@ async def build_session(session: AsyncSession, module: LearningModule, limit: in
 
     fill_slots = limit - len(batch)
     if fill_slots > 0:
-        fill_stmt = (
+        fill_stmt = scoped(
             select(model)
             .where(model.mastery_level == MASTERED)
             .order_by(model.last_reviewed_at.asc().nullsfirst(), model.id.asc())

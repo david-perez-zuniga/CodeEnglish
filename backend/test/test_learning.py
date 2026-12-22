@@ -436,3 +436,51 @@ async def test_session_queue_reaches_every_word():
                 break
 
     assert seen == set(words)
+
+
+# Filtro verb_type: sólo verbos del tipo pedido (regular / irregular)
+async def test_build_session_filters_verb_type():
+    from app.models.md_Pages import Page
+    from app.models.md_Verbs import Verb
+
+    async with TestingSessionLocal() as session:
+        regular_page = Page(page_number=32, module_type="verbs", subtitle="Regular Verbs")
+        irregular_page = Page(page_number=36, module_type="verbs", subtitle="Irregular Verbs")
+        session.add_all([regular_page, irregular_page])
+        await session.commit()
+        await session.refresh(regular_page)
+        await session.refresh(irregular_page)
+
+        for base, page in (("Work", regular_page), ("Play", regular_page), ("Be", irregular_page), ("Go", irregular_page)):
+            session.add(
+                Verb(
+                    pages_id=page.id,
+                    page_number=page.page_number,
+                    base_form=base,
+                    meaning=f"{base} meaning",
+                    present="",
+                    simple_past="worked",
+                    present_part="",
+                    past_part="worked",
+                )
+            )
+        await session.commit()
+
+        module = learning.get_module("verbs")
+        regular = await learning.build_session(session, module, limit=10, verb_type="regular")
+        irregular = await learning.build_session(session, module, limit=10, verb_type="irregular")
+        both = await learning.build_session(session, module, limit=10)
+
+    assert sorted(word.base_form for word in regular) == ["Play", "Work"]
+    assert sorted(word.base_form for word in irregular) == ["Be", "Go"]
+    assert len(both) == 4
+
+
+# HTTP: verb_type sólo aplica al módulo verbs y valida sus valores
+def test_session_verb_type_validation(client):
+    assert client.get("/api/v1/verbs/session?verb_type=irregular").status_code == 200
+    assert client.get("/api/v1/vocabulary/session?verb_type=irregular").status_code == 400
+    assert client.get("/api/v1/vocabulary/session?verb_type=irregular").json()["detail"] == (
+        "El filtro verb_type solo aplica al módulo verbs"
+    )
+    assert client.get("/api/v1/verbs/session?verb_type=foo").status_code == 422

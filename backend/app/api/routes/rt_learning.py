@@ -1,4 +1,5 @@
 import logging
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,11 +36,14 @@ async def get_module_progress(module: str, conex: AsyncSession = Depends(get_db)
 async def get_module_session(
     module: str,
     limit: int = Query(default=15, ge=1, le=50),
+    verb_type: Literal["regular", "irregular"] | None = Query(default=None),
     conex: AsyncSession = Depends(get_db),
 ):
     learning_module = _resolve_module(module)
+    if verb_type is not None and module != "verbs":
+        raise HTTPException(status_code=400, detail="El filtro verb_type solo aplica al módulo verbs")
     try:
-        batch = await learning.build_session(conex, learning_module, limit=limit)
+        batch = await learning.build_session(conex, learning_module, limit=limit, verb_type=verb_type)
         return [learning.serialize_word(learning_module, word) for word in batch]
     except Exception:
         logger.exception("Error al armar la sesión de %s", module)
