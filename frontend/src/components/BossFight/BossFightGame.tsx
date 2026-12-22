@@ -58,14 +58,19 @@ import {
   StatsRow,
   Title,
 } from './styles';
-import type { BossFightModule } from './types';
+import type { BossFightModule, BossFightVerbType } from './types';
 
 export interface BossFightGameProps {
   module?: BossFightModule;
+  verbType?: BossFightVerbType;
   onExit: () => void;
 }
 
-export const BossFightGame = ({ module = 'verbs', onExit }: BossFightGameProps) => {
+export const BossFightGame = ({
+  module = 'verbs',
+  verbType = 'irregular',
+  onExit,
+}: BossFightGameProps) => {
   const {
     status,
     currentVerb,
@@ -88,7 +93,7 @@ export const BossFightGame = ({ module = 'verbs', onExit }: BossFightGameProps) 
     submitAnswer,
     restart,
     focusInput,
-  } = useBossFightGame(module);
+  } = useBossFightGame(module, verbType);
 
   const isPlaying = status === 'playing';
   const isEnded = status === 'victory' || status === 'defeat';

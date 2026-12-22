@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { ArrowLeft, Gamepad2, Layers, Play, Swords, Timer, Trophy } from 'lucide-react';
 import { BossFightGame } from '../../components/BossFight/BossFightGame';
-import { BOSS_FIGHT_MODULE_LABELS } from '../../components/BossFight/constants';
+import {
+  BOSS_FIGHT_MODULE_LABELS,
+  BOSS_FIGHT_VERB_TYPES,
+  BOSS_FIGHT_VERB_TYPE_LABELS,
+} from '../../components/BossFight/constants';
+import type { BossFightVerbType } from '../../components/BossFight/types';
 import { getHighScore as getBossFightHighScore } from '../../components/BossFight/storage';
 import { PairMatchingGame } from '../../components/PairMatching/PairMatchingGame';
 import {
@@ -42,7 +47,6 @@ import {
   PageSubtitle,
   PageTitle,
   PlayButton,
-  PoolChip,
   ScoreDivider,
   ScoreGroup,
   ScoreInfo,
@@ -72,6 +76,7 @@ export const GamesHub = () => {
   );
 
   const [bossHighScore, setBossHighScore] = useState(() => getBossFightHighScore('verbs'));
+  const [bossVerbType, setBossVerbType] = useState<BossFightVerbType>('irregular');
 
   const handleModuleSelect = (nextModule: RainTypeModule) => {
     setModule(nextModule);
@@ -115,7 +120,7 @@ export const GamesHub = () => {
   }
 
   if (view === 'bossFight') {
-    return <BossFightGame module="verbs" onExit={handleBossExit} />;
+    return <BossFightGame module="verbs" verbType={bossVerbType} onExit={handleBossExit} />;
   }
 
   return (
@@ -295,7 +300,16 @@ export const GamesHub = () => {
             <SetupBlock>
               <SetupLabel>Verbs Pool</SetupLabel>
               <ChoiceRow>
-                <PoolChip>{BOSS_FIGHT_MODULE_LABELS.verbs}</PoolChip>
+                {BOSS_FIGHT_VERB_TYPES.map((typeKey) => (
+                  <ChoiceButton
+                    key={typeKey}
+                    type="button"
+                    $active={typeKey === bossVerbType}
+                    onClick={() => setBossVerbType(typeKey)}
+                  >
+                    {BOSS_FIGHT_VERB_TYPE_LABELS[typeKey]}
+                  </ChoiceButton>
+                ))}
               </ChoiceRow>
             </SetupBlock>
 
@@ -304,7 +318,9 @@ export const GamesHub = () => {
                 <Trophy size={22} />
                 <ScoreInfo>
                   <span>High Score</span>
-                  <strong>{BOSS_FIGHT_MODULE_LABELS.verbs}</strong>
+                  <strong>
+                    {BOSS_FIGHT_MODULE_LABELS.verbs} · {BOSS_FIGHT_VERB_TYPE_LABELS[bossVerbType]}
+                  </strong>
                 </ScoreInfo>
               </ScoreMeta>
               <ScoreValue>{bossHighScore}</ScoreValue>

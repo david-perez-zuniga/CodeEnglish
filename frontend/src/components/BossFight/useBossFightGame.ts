@@ -13,6 +13,7 @@ import { getHighScore, saveHighScore } from './storage';
 import type {
   BossFightModule,
   BossFightStatus,
+  BossFightVerbType,
   BossPhaseIndex,
   BossVerb,
   FailedVerb,
@@ -73,6 +74,7 @@ export interface UseBossFightGameResult {
 
 export const useBossFightGame = (
   module: BossFightModule = 'verbs',
+  verbType: BossFightVerbType = 'irregular',
 ): UseBossFightGameResult => {
   const [status, setStatus] = useState<BossFightStatus>('loading');
   const [verbs, setVerbs] = useState<BossVerb[]>([]);
@@ -176,9 +178,12 @@ export const useBossFightGame = (
     clearTimers();
 
     try {
-      const response = await fetch(API.learning.session(module, SESSION_SIZE), {
-        signal: controller.signal,
-      });
+      const response = await fetch(
+        API.learning.session(module, SESSION_SIZE, verbType === 'all' ? undefined : verbType),
+        {
+          signal: controller.signal,
+        },
+      );
       if (!response.ok) {
         throw new Error(`Session request failed with status ${response.status}`);
       }
@@ -235,7 +240,7 @@ export const useBossFightGame = (
       setVerbs([]);
       setStatus('error');
     }
-  }, [clearTimers, module]);
+  }, [clearTimers, module, verbType]);
 
   useEffect(() => {
     mountedRef.current = true;

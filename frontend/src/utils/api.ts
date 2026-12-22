@@ -40,7 +40,8 @@ export const API = {
   },
   learning: {
     progress: (module: string) => `${BASE}/api/v1/${module}/progress`,
-    session: (module: string, limit = 15) => `${BASE}/api/v1/${module}/session?limit=${limit}`,
+    session: (module: string, limit = 15, verbType?: 'regular' | 'irregular') =>
+      `${BASE}/api/v1/${module}/session?limit=${limit}${verbType ? `&verb_type=${verbType}` : ''}`,
     answer: (module: string, wordId: number) => `${BASE}/api/v1/${module}/words/${wordId}/answer`,
   },
 };
