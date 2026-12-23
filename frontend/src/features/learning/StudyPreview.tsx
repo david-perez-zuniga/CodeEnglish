@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Volume2 } from 'lucide-react';
+import styled, { css, keyframes } from 'styled-components';
+import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import {
   BackgroundGlow,
   BackButton,
@@ -31,6 +32,30 @@ import {
   WordTitle,
 } from './styles';
 
+const audioPulse = keyframes`
+  0% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.55); }
+  70% { box-shadow: 0 0 0 12px rgba(168, 85, 247, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); }
+`;
+
+const StyledAudioButton = styled(AudioButton)<{ $speaking: boolean }>`
+  ${({ $speaking }) =>
+    $speaking &&
+    css`
+      animation: ${audioPulse} 1.2s ease-out infinite;
+      color: #f0abfc;
+    `}
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:disabled:hover {
+    transform: none;
+  }
+`;
+
 export interface StudyPreviewProps {
   module: LearningModuleName;
   verbType?: 'regular' | 'irregular';
@@ -54,7 +79,7 @@ export const StudyPreview = ({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(initialWords === null);
   const [error, setError] = useState<string | null>(null);
-  const { speak } = useSpeech();
+  const { speak, cancel, isSpeaking, supported } = useSpeech();
 
   const loadSession = useCallback(async () => {
     try {
@@ -136,13 +161,23 @@ export const StudyPreview = ({
             </PhaseBadge>
 
             <PreviewCard>
-              <AudioButton
+              <StyledAudioButton
                 type="button"
-                onClick={() => speak(current.word)}
-                aria-label={`Listen to ${current.word}`}
+                onClick={() => {
+                  if (isSpeaking) {
+                    cancel();
+                    return;
+                  }
+                  speak(current.word);
+                }}
+                disabled={!supported}
+                $speaking={isSpeaking}
+                aria-pressed={isSpeaking}
+                aria-label={isSpeaking ? 'Stop pronunciation' : 'Play pronunciation'}
+                title={isSpeaking ? 'Stop pronunciation' : 'Play pronunciation'}
               >
-                <Volume2 size={22} />
-              </AudioButton>
+                {isSpeaking ? <VolumeX size={22} /> : <Volume2 size={22} />}
+              </StyledAudioButton>
 
               <WordTitle>{current.word}</WordTitle>
               <MeaningText>{current.meaning}</MeaningText>

@@ -506,6 +506,59 @@ export const StepDescription = styled.p`
   color: rgba(255, 255, 255, 0.6);
 `;
 
+export const StepProgress = styled.div`
+  margin-top: 0.6rem;
+  max-width: 340px;
+`;
+
+export const StepProgressHeader = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.3rem;
+`;
+
+export const StepProgressText = styled.span`
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+`;
+
+export const StepMastered = styled.span`
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #c084fc;
+`;
+
+export const StepProgressTrack = styled.div`
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+`;
+
+export const StepProgressPracticedFill = styled.div<{ $percentage: number }>`
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: ${({ $percentage }) => Math.min(100, Math.max(0, $percentage))}%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6366f1, #a855f7);
+  transition: width 0.4s ease;
+`;
+
+export const StepProgressMasteredFill = styled.div<{ $percentage: number }>`
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: ${({ $percentage }) => Math.min(100, Math.max(0, $percentage))}%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22d3ee, #34d399);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.6);
+  transition: width 0.4s ease;
+`;
+
 export const StepIcon = styled.span<{ $state: RoadmapStepState }>`
   display: flex;
   align-items: center;

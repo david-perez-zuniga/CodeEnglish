@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { subscribeSession } from '../../utils/auth';
-import { PASS_RATIO, ROADMAP_STEPS, getRoadmapStorageKey } from './roadmapConfig';
+import type { LearningModuleName, ModuleProgress } from '../../types/learning';
+import { API } from '../../utils/api';
+import { authorizedFetch, subscribeSession } from '../../utils/auth';
+import {
+  PASS_RATIO,
+  ROADMAP_STEPS,
+  getRoadmapStorageKey,
+  type RoadmapVerbType,
+} from './roadmapConfig';
 
 export type RoadmapStepState = 'locked' | 'unlocked' | 'in_progress' | 'completed';
-export type PersistedStepStatus = 'in_progress' | 'completed';
+// 'passed' significa "aprobó al menos un lote de 15 palabras" (la compuerta).
+export type PersistedStepStatus = 'in_progress' | 'passed';
 
 export interface RoadmapStepProgress {
   status: PersistedStepStatus;
@@ -16,6 +24,19 @@ export interface RoadmapProgressData {
 }
 
 export type RoadmapStepStates = Record<number, RoadmapStepState>;
+export type RoadmapModuleProgress = Record<number, ModuleProgress | undefined>;
+
+interface ModuleStepTarget {
+  id: number;
+  module: LearningModuleName;
+  verbType?: RoadmapVerbType;
+}
+
+const MODULE_STEP_TARGETS: ModuleStepTarget[] = ROADMAP_STEPS.flatMap((step) =>
+  step.kind === 'module' && step.module
+    ? [{ id: step.id, module: step.module, verbType: step.verbType }]
+    : [],
+);
 
 const emptyProgress = (): RoadmapProgressData => ({ version: 1, steps: {} });
 
@@ -38,12 +59,20 @@ export const parseProgress = (raw: string | null): RoadmapProgressData => {
   for (const [id, value] of Object.entries(parsed.steps)) {
     if (!knownIds.has(id) || !isRecord(value)) continue;
     const status = value.status;
-    if (status !== 'in_progress' && status !== 'completed') continue;
+    // 'completed' es el formato anterior: se lee como 'passed' y se migra al
+    // siguiente guardado.
+    let normalizedStatus: PersistedStepStatus | null = null;
+    if (status === 'in_progress') normalizedStatus = 'in_progress';
+    else if (status === 'passed' || status === 'completed') normalizedStatus = 'passed';
+    if (!normalizedStatus) continue;
     const bestScore =
       typeof value.bestScore === 'number' && Number.isFinite(value.bestScore)
         ? value.bestScore
         : undefined;
-    steps[id] = bestScore === undefined ? { status } : { status, bestScore };
+    steps[id] =
+      bestScore === undefined
+        ? { status: normalizedStatus }
+        : { status: normalizedStatus, bestScore };
   }
   return { version: 1, steps };
 };
@@ -68,10 +97,15 @@ const writeProgress = (data: RoadmapProgressData): void => {
 };
 
 // El primer paso está siempre disponible; cada paso se desbloquea cuando el
-// paso anterior "real" está completado. Los pasos comingSoon nunca bloquean.
-export const computeStepStates = (data: RoadmapProgressData): RoadmapStepStates => {
+// paso anterior "real" aprobó su compuerta. Los pasos comingSoon nunca bloquean.
+// Un paso de módulo sólo queda 'completed' cuando el módulo está 100% dominado
+// y además la compuerta fue aprobada; si no, queda 'in_progress'.
+export const computeStepStates = (
+  data: RoadmapProgressData,
+  moduleProgress: RoadmapModuleProgress = {},
+): RoadmapStepStates => {
   const states: RoadmapStepStates = {};
-  let previousAvailableCompleted = true;
+  let previousAvailablePassed = true;
 
   for (const step of ROADMAP_STEPS) {
     if (step.kind === 'comingSoon') {
@@ -79,16 +113,40 @@ export const computeStepStates = (data: RoadmapProgressData): RoadmapStepStates 
       continue;
     }
     const saved = data.steps[String(step.id)];
-    if (saved?.status === 'completed') {
+    const gatePassed = saved?.status === 'passed';
+
+    if (step.kind === 'challenge') {
+      if (gatePassed) {
+        states[step.id] = 'completed';
+      } else if (!previousAvailablePassed) {
+        states[step.id] = 'locked';
+      } else if (saved?.status === 'in_progress') {
+        states[step.id] = 'in_progress';
+      } else {
+        states[step.id] = 'unlocked';
+      }
+      previousAvailablePassed = gatePassed;
+      continue;
+    }
+
+    const progress = moduleProgress[step.id];
+    const fullyMastered =
+      progress !== undefined &&
+      progress.total_words > 0 &&
+      progress.mastered_count === progress.total_words;
+    const hasPartialProgress =
+      progress !== undefined && progress.learning_count + progress.mastered_count > 0;
+
+    if (gatePassed && fullyMastered) {
       states[step.id] = 'completed';
-    } else if (!previousAvailableCompleted) {
+    } else if (!previousAvailablePassed) {
       states[step.id] = 'locked';
-    } else if (saved?.status === 'in_progress') {
+    } else if (gatePassed || saved?.status === 'in_progress' || hasPartialProgress) {
       states[step.id] = 'in_progress';
     } else {
       states[step.id] = 'unlocked';
     }
-    previousAvailableCompleted = states[step.id] === 'completed';
+    previousAvailablePassed = gatePassed;
   }
 
   return states;
@@ -100,15 +158,58 @@ export const isPassingScore = (correct: number, total: number): boolean =>
 
 export const useRoadmapProgress = () => {
   const [data, setData] = useState<RoadmapProgressData>(() => readProgress());
+  const [moduleProgress, setModuleProgress] = useState<RoadmapModuleProgress>({});
   const dataRef = useRef<RoadmapProgressData>(data);
+  const progressControllerRef = useRef<AbortController | null>(null);
+
+  const refetchProgress = useCallback(() => {
+    progressControllerRef.current?.abort();
+    const controller = new AbortController();
+    progressControllerRef.current = controller;
+
+    const load = async () => {
+      const results = await Promise.allSettled(
+        MODULE_STEP_TARGETS.map(async (target) => {
+          const response = await authorizedFetch(
+            API.learning.progress(target.module, target.verbType),
+            { signal: controller.signal },
+          );
+          if (!response.ok) {
+            throw new Error(`Progress request failed with status ${response.status}`);
+          }
+          const progress = (await response.json()) as ModuleProgress;
+          return { id: target.id, progress };
+        }),
+      );
+      if (controller.signal.aborted) return;
+      const updates: RoadmapModuleProgress = {};
+      for (const result of results) {
+        if (result.status === 'fulfilled') {
+          updates[result.value.id] = result.value.progress;
+        }
+      }
+      setModuleProgress((prev) => ({ ...prev, ...updates }));
+    };
+
+    void load();
+  }, []);
+
+  useEffect(() => {
+    refetchProgress();
+    return () => {
+      progressControllerRef.current?.abort();
+      progressControllerRef.current = null;
+    };
+  }, [refetchProgress]);
 
   useEffect(() => {
     return subscribeSession(() => {
       const next = readProgress();
       dataRef.current = next;
       setData(next);
+      refetchProgress();
     });
-  }, []);
+  }, [refetchProgress]);
 
   // La escritura es síncrona: el paso 8 navega fuera de la página justo al
   // completarse, así que un efecto de persistencia podría no alcanzar a correr.
@@ -118,14 +219,17 @@ export const useRoadmapProgress = () => {
     setData(next);
   }, []);
 
-  const stepStates = useMemo(() => computeStepStates(data), [data]);
+  const stepStates = useMemo(
+    () => computeStepStates(data, moduleProgress),
+    [data, moduleProgress],
+  );
 
   const markInProgress = useCallback(
     (stepId: number) => {
       const prev = dataRef.current;
       const key = String(stepId);
       const current = prev.steps[key];
-      if (current?.status === 'completed' || current?.status === 'in_progress') return;
+      if (current?.status === 'passed' || current?.status === 'in_progress') return;
       const nextStep: RoadmapStepProgress = current
         ? { ...current, status: 'in_progress' }
         : { status: 'in_progress' };
@@ -134,6 +238,7 @@ export const useRoadmapProgress = () => {
     [commit],
   );
 
+  // Marca la compuerta como aprobada (al menos un lote de 15 palabras).
   const markCompleted = useCallback(
     (stepId: number, score?: number) => {
       const prev = dataRef.current;
@@ -143,12 +248,19 @@ export const useRoadmapProgress = () => {
         score === undefined ? current?.bestScore : Math.max(score, current?.bestScore ?? 0);
       const nextStep: RoadmapStepProgress =
         bestScore === undefined
-          ? { status: 'completed' }
-          : { status: 'completed', bestScore };
+          ? { status: 'passed' }
+          : { status: 'passed', bestScore };
       commit({ ...prev, steps: { ...prev.steps, [key]: nextStep } });
     },
     [commit],
   );
 
-  return { data, stepStates, markInProgress, markCompleted };
+  return {
+    data,
+    stepStates,
+    moduleProgress,
+    refetchProgress,
+    markInProgress,
+    markCompleted,
+  };
 };

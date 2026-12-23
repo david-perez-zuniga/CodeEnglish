@@ -180,7 +180,12 @@ export const useBossFightGame = (
 
     try {
       const response = await authorizedFetch(
-        API.learning.session(module, SESSION_SIZE, verbType === 'all' ? undefined : verbType),
+        API.learning.session(
+          module,
+          SESSION_SIZE,
+          verbType === 'all' ? undefined : verbType,
+          'studied',
+        ),
         {
           signal: controller.signal,
         },

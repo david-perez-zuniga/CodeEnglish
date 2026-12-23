@@ -18,7 +18,7 @@ import {
   Spacer,
   TopBar,
 } from '../../components/StudyShared';
-import type { LearningWord } from '../../types/learning';
+import type { LearningWord, ModuleProgress } from '../../types/learning';
 import { PracticeGate } from './PracticeGate';
 import { ROADMAP_PHASES, type RoadmapStep } from './roadmapConfig';
 import { StudyPreview } from './StudyPreview';
@@ -39,7 +39,14 @@ import {
   StepDescription,
   StepIcon,
   StepList,
+  StepMastered,
   StepNumber,
+  StepProgress,
+  StepProgressHeader,
+  StepProgressMasteredFill,
+  StepProgressPracticedFill,
+  StepProgressText,
+  StepProgressTrack,
   StepTitle,
   StepTitleRow,
   Timeline,
@@ -50,7 +57,7 @@ type RoadmapView = 'roadmap' | 'preview' | 'practice';
 const stateLabel = (step: RoadmapStep, state: RoadmapStepState): string => {
   if (step.kind === 'comingSoon') return 'Coming Soon';
   if (state === 'completed') return 'Completed';
-  if (state === 'in_progress') return 'In progress';
+  if (state === 'in_progress') return 'In Progress';
   if (state === 'unlocked') return 'Ready';
   return 'Locked';
 };
@@ -63,9 +70,44 @@ const StepStateIcon = ({ step, state }: { step: RoadmapStep; state: RoadmapStepS
   return <Play size={18} />;
 };
 
+const StepProgressBar = ({
+  progress,
+  stepTitle,
+}: {
+  progress: ModuleProgress;
+  stepTitle: string;
+}) => {
+  const practiced = progress.learning_count + progress.mastered_count;
+  const total = progress.total_words;
+  const practicedPercentage = total > 0 ? (practiced / total) * 100 : 0;
+  const masteredPercentage = total > 0 ? (progress.mastered_count / total) * 100 : 0;
+
+  return (
+    <StepProgress>
+      <StepProgressHeader>
+        <StepProgressText>
+          {practiced} / {total} words
+        </StepProgressText>
+        <StepMastered>{progress.mastered_count} mastered</StepMastered>
+      </StepProgressHeader>
+      <StepProgressTrack
+        role="progressbar"
+        aria-label={`${stepTitle} progress`}
+        aria-valuemin={0}
+        aria-valuemax={Math.max(total, 1)}
+        aria-valuenow={practiced}
+      >
+        <StepProgressPracticedFill $percentage={practicedPercentage} />
+        <StepProgressMasteredFill $percentage={masteredPercentage} />
+      </StepProgressTrack>
+    </StepProgress>
+  );
+};
+
 export const LearningRoadmap = () => {
   const navigate = useNavigate();
-  const { stepStates, markInProgress, markCompleted } = useRoadmapProgress();
+  const { stepStates, moduleProgress, refetchProgress, markInProgress, markCompleted } =
+    useRoadmapProgress();
   const [view, setView] = useState<RoadmapView>('roadmap');
   const [activeStep, setActiveStep] = useState<RoadmapStep | null>(null);
   const [sessionWords, setSessionWords] = useState<LearningWord[] | null>(null);
@@ -78,6 +120,7 @@ export const LearningRoadmap = () => {
     setView('roadmap');
     setActiveStep(null);
     setSessionWords(null);
+    refetchProgress();
   };
 
   const handleStepClick = (step: RoadmapStep) => {
@@ -101,9 +144,12 @@ export const LearningRoadmap = () => {
 
   const handlePass = useCallback(
     (score: number) => {
-      if (activeStep) markCompleted(activeStep.id, score);
+      if (activeStep) {
+        markCompleted(activeStep.id, score);
+        refetchProgress();
+      }
     },
-    [activeStep, markCompleted],
+    [activeStep, markCompleted, refetchProgress],
   );
 
   if (view === 'preview' && activeStep?.module) {
@@ -176,6 +222,8 @@ export const LearningRoadmap = () => {
                     {phase.steps.map((step) => {
                       const state = stepStates[step.id] ?? 'locked';
                       const clickable = state !== 'locked' && step.kind !== 'comingSoon';
+                      const progress =
+                        step.kind === 'module' ? moduleProgress[step.id] : undefined;
                       return (
                         <StepCard
                           key={step.id}
@@ -191,6 +239,7 @@ export const LearningRoadmap = () => {
                               <StateBadge $state={state}>{stateLabel(step, state)}</StateBadge>
                             </StepTitleRow>
                             <StepDescription>{step.description}</StepDescription>
+                            {progress && <StepProgressBar progress={progress} stepTitle={step.title} />}
                           </StepBody>
                           <StepIcon $state={state}>
                             <StepStateIcon step={step} state={state} />

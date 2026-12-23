@@ -176,7 +176,7 @@ export const useRainTypeGame = (
     abortRef.current = controller;
 
     try {
-      const response = await authorizedFetch(API.learning.session(module, 15), {
+      const response = await authorizedFetch(API.learning.session(module, 15, undefined, 'studied'), {
         signal: controller.signal,
       });
       if (!response.ok) {

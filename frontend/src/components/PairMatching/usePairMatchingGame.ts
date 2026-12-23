@@ -135,9 +135,12 @@ export const usePairMatchingGame = (module: PairMatchingModule): UsePairMatching
     clearMismatchTimers();
 
     try {
-      const response = await authorizedFetch(API.learning.session(module, PAIRS_PER_BOARD), {
-        signal: controller.signal,
-      });
+      const response = await authorizedFetch(
+        API.learning.session(module, PAIRS_PER_BOARD, undefined, 'studied'),
+        {
+          signal: controller.signal,
+        },
+      );
       if (!response.ok) {
         throw new Error(`Session request failed with status ${response.status}`);
       }
