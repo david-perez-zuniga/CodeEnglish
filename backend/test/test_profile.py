@@ -17,7 +17,7 @@ def _register(client, username, email):
     )
     assert login.status_code == 200, login.text
     data = login.json()
-    return {"Authorization": f"Bearer {data['access_token']}"}, data
+    return {"Authorization": f"Bearer {client.cookies.get('access_token')}"}, data
 
 
 # El perfil exige sesión

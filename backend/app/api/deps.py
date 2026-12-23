@@ -1,4 +1,4 @@
-from fastapi import Depends, HTTPException
+from fastapi import Cookie, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,13 +17,20 @@ NOT_AUTHENTICATED = HTTPException(
 
 
 async def get_current_user(
+    access_token: str | None = Cookie(default=None),
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     conex: AsyncSession = Depends(get_db),
 ) -> User:
-    if credentials is None or credentials.scheme.lower() != "bearer":
+    # El header Bearer explícito tiene prioridad; si no viene, se usa la cookie.
+    token: str | None = None
+    if credentials is not None and credentials.scheme.lower() == "bearer":
+        token = credentials.credentials
+    elif access_token:
+        token = access_token
+    if not token:
         raise NOT_AUTHENTICATED
 
-    payload = auth_service.decode_access_token(credentials.credentials)
+    payload = auth_service.decode_access_token(token)
     if payload is None or "sub" not in payload:
         raise NOT_AUTHENTICATED
 

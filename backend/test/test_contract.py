@@ -16,10 +16,15 @@ def test_openapi_status_codes_contract():
     deletes = [op for path in paths.values() for method, op in path.items() if method == "delete"]
     patches = [op for path in paths.values() for method, op in path.items() if method == "patch"]
 
-    # Login y cambio de contraseña responden 200; el resto de POST crea con 201
+    # Login, refresh y cambio de contraseña responden 200; logout 204; el resto de POST crea con 201
+    expected_post_status = {
+        "/api/v1/auth/login": "200",
+        "/api/v1/auth/refresh": "200",
+        "/api/v1/auth/logout": "204",
+        "/api/v1/profile/password": "200",
+    }
     assert posts and all(
-        ("200" if path.endswith(("/auth/login", "/profile/password")) else "201") in op["responses"]
-        for path, op in posts
+        expected_post_status.get(path, "201") in op["responses"] for path, op in posts
     )
     assert deletes and all("204" in op["responses"] for op in deletes)
     assert patches and all("200" in op["responses"] for op in patches)

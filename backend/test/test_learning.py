@@ -363,7 +363,8 @@ def test_two_users_have_separate_progress(client):
         login = client.post(
             "/api/v1/auth/login", json={"username": username, "password": "password123"}
         )
-        return login.json()["access_token"]
+        assert login.status_code == 200
+        return client.cookies.get("access_token")
 
     first_token = register_and_login("firstusr1", "first1@example.com")
     second_token = register_and_login("secondusr", "second1@example.com")
@@ -547,6 +548,9 @@ def test_v1_routes_exposed():
         "/api/v1/{module}/words/{word_id}/answer",
         "/api/v1/auth/register",
         "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/logout",
+        "/api/v1/auth/me",
         "/api/v1/profile",
         "/api/v1/profile/username",
         "/api/v1/profile/password",

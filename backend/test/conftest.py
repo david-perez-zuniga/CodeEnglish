@@ -73,6 +73,5 @@ def auth_client(client):
         "/api/v1/auth/login", json={"username": "tester01", "password": "password123"}
     )
     assert login.status_code == 200, login.text
-    token = login.json()["access_token"]
-    client.headers.update({"Authorization": f"Bearer {token}"})
+    # El TestClient guarda las cookies HttpOnly que setea el login
     return client

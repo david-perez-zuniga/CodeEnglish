@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     extra_cors_origins: str = ""
     # Regex opcional para orígenes dinámicos (ej. https://.*\.trycloudflare\.com)
     cors_origin_regex: str = r"https://.*\.trycloudflare\.com"
+    # Marcar las cookies de sesión como Secure (activar sólo con HTTPS real).
+    cookie_secure: bool = False
 
 
 settings = Settings()

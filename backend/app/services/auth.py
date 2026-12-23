@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -14,6 +15,12 @@ from app.models.md_Users import User
 
 HASH_ALGORITHM = "pbkdf2_sha256"
 HASH_ITERATIONS = 260_000
+
+# Duraciones fijas de la sesión: access 15 minutos, refresh 7 días (en segundos).
+ACCESS_TOKEN_TTL_SECONDS = 15 * 60
+REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60
+TOKEN_TYPE_ACCESS = "access"
+TOKEN_TYPE_REFRESH = "refresh"
 
 
 
@@ -64,13 +71,16 @@ def _b64url_decode(value: str) -> bytes:
     return base64.urlsafe_b64decode(value + padding)
 
 
-def create_access_token(user_id: int) -> tuple[str, int]:
+def _create_token(user_id: int, token_type: str, ttl_seconds: int) -> tuple[str, int]:
     """Token HS256 (header.payload.signature) firmado con settings.secret_key."""
-    expires_in = settings.access_token_expire_minutes * 60
     header = {"alg": "HS256", "typ": "JWT"}
+    now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
-        "exp": int((datetime.now(UTC) + timedelta(seconds=expires_in)).timestamp()),
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(seconds=ttl_seconds)).timestamp()),
+        "type": token_type,
+        "jti": secrets.token_hex(8),
     }
     body = ".".join(
         (
@@ -79,10 +89,19 @@ def create_access_token(user_id: int) -> tuple[str, int]:
         )
     )
     signature = hmac.new(settings.secret_key.encode(), body.encode(), hashlib.sha256).digest()
-    return f"{body}.{_b64url(signature)}", expires_in
+    return f"{body}.{_b64url(signature)}", ttl_seconds
 
 
-def decode_access_token(token: str) -> dict[str, Any] | None:
+def create_access_token(user_id: int) -> tuple[str, int]:
+    return _create_token(user_id, TOKEN_TYPE_ACCESS, ACCESS_TOKEN_TTL_SECONDS)
+
+
+def create_refresh_token(user_id: int) -> tuple[str, int]:
+    return _create_token(user_id, TOKEN_TYPE_REFRESH, REFRESH_TOKEN_TTL_SECONDS)
+
+
+def decode_token(token: str, expected_type: str) -> dict[str, Any] | None:
+    """Valida firma, expiración y tipo (access/refresh); devuelve el payload o None."""
     try:
         header_b64, payload_b64, signature_b64 = token.split(".")
         body = f"{header_b64}.{payload_b64}"
@@ -92,9 +111,19 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
         payload = json.loads(_b64url_decode(payload_b64))
         if int(payload.get("exp", 0)) < int(datetime.now(UTC).timestamp()):
             return None
+        if payload.get("type") != expected_type:
+            return None
         return payload
     except (ValueError, TypeError, json.JSONDecodeError):
         return None
+
+
+def decode_access_token(token: str) -> dict[str, Any] | None:
+    return decode_token(token, TOKEN_TYPE_ACCESS)
+
+
+def decode_refresh_token(token: str) -> dict[str, Any] | None:
+    return decode_token(token, TOKEN_TYPE_REFRESH)
 
 
 # Hash falso para gastar el mismo tiempo cuando el usuario no existe (evita
