@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import styled, { keyframes } from 'styled-components';
+import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '../components/Button';
-import { Input, Label, FormGroup } from '../components/Input';
+import { Input, Label, FormGroup, ErrorText } from '../components/Input';
+import { API } from '../utils/api';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(20px); }
@@ -93,6 +95,38 @@ const FullWidth = styled.div`
   grid-column: 1 / -1;
 `;
 
+const PasswordWrapper = styled.div`
+  position: relative;
+
+  input {
+    padding-right: 3rem;
+  }
+`;
+
+const ToggleButton = styled.button`
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+
+  &:hover {
+    color: #e2e8f0;
+  }
+`;
+
+const FormError = styled(ErrorText)`
+  margin-top: 0;
+  margin-bottom: 1rem;
+`;
+
 const FooterText = styled.p`
   text-align: center;
   margin-top: 2rem;
@@ -113,19 +147,128 @@ const FooterText = styled.p`
 
 
 
+type FieldName =
+  | 'name'
+  | 'lastname'
+  | 'birthDate'
+  | 'email'
+  | 'username'
+  | 'password'
+  | 'confirmPassword';
+type FieldErrors = Partial<Record<FieldName, string>>;
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const getDetailMessage = (payload: unknown): string | null => {
+  if (isRecord(payload) && typeof payload.detail === 'string' && payload.detail.trim() !== '') {
+    return payload.detail;
+  }
+  return null;
+};
+
+const getValidationMessage = (payload: unknown): string => {
+  if (isRecord(payload)) {
+    if (typeof payload.detail === 'string' && payload.detail.trim() !== '') {
+      return payload.detail;
+    }
+    if (Array.isArray(payload.detail)) {
+      const messages = payload.detail
+        .map((item) => (isRecord(item) && typeof item.msg === 'string' ? item.msg : null))
+        .filter((msg): msg is string => msg !== null);
+      if (messages.length > 0) {
+        return messages.join('. ');
+      }
+    }
+  }
+  return 'Please check the form fields and try again.';
+};
+
 export const Register = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    name: '', lastname: '', birthDate: '', phone: '', email: '', username: '', password: '',
+    name: '', lastname: '', birthDate: '', email: '', username: '', password: '', confirmPassword: '',
   });
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const field = e.target.name as FieldName;
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
+    setFormError('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const validate = (): FieldErrors => {
+    const next: FieldErrors = {};
+    if (formData.username.trim().length < 8) {
+      next.username = 'Username must be at least 8 characters';
+    }
+    if (formData.email.trim() === '') {
+      next.email = 'Email is required';
+    } else if (!EMAIL_REGEX.test(formData.email.trim())) {
+      next.email = 'Please enter a valid email address';
+    }
+    if (formData.password.length < 8) {
+      next.password = 'Password must be at least 8 characters';
+    }
+    if (formData.confirmPassword !== formData.password) {
+      next.confirmPassword = 'Passwords do not match';
+    }
+    return next;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    navigate('/login');
+    const nextErrors = validate();
+    setErrors(nextErrors);
+    setFormError('');
+    if (Object.keys(nextErrors).length > 0) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(API.auth.register, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          lastname: formData.lastname,
+          birth_date: formData.birthDate,
+          email: formData.email,
+          username: formData.username.trim(),
+          password: formData.password,
+          confirm_password: formData.confirmPassword,
+        }),
+      });
+
+      if (response.status === 201) {
+        navigate('/login');
+        return;
+      }
+
+      const payload: unknown = await response.json().catch(() => null);
+
+      if (response.status === 409) {
+        setFormError(getDetailMessage(payload) ?? 'Username already in use');
+        return;
+      }
+      if (response.status === 422) {
+        setFormError(getValidationMessage(payload));
+        return;
+      }
+      setFormError('Could not create the account. Please try again.');
+    } catch {
+      setFormError('Could not create the account. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -152,6 +295,7 @@ export const Register = () => {
               <FormGroup>
                 <Label htmlFor="username">Username</Label>
                 <Input id="username" name="username" type="text" placeholder="johndoe" value={formData.username} onChange={handleChange} required />
+                {errors.username && <ErrorText>{errors.username}</ErrorText>}
               </FormGroup>
               <FormGroup>
                 <Label htmlFor="birthDate">Date of Birth</Label>
@@ -162,21 +306,60 @@ export const Register = () => {
                 <FormGroup>
                   <Label htmlFor="email">Email Address</Label>
                   <Input id="email" name="email" type="email" placeholder="john@example.com" value={formData.email} onChange={handleChange} required />
+                  {errors.email && <ErrorText>{errors.email}</ErrorText>}
                 </FormGroup>
               </FullWidth>
 
               <FormGroup>
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input id="phone" name="phone" type="tel" placeholder="+1 234 567 8900" value={formData.phone} onChange={handleChange} required />
+                <Label htmlFor="password">Password</Label>
+                <PasswordWrapper>
+                  <Input
+                    id="password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Create a strong password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
+                  />
+                  <ToggleButton
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </ToggleButton>
+                </PasswordWrapper>
+                {errors.password && <ErrorText>{errors.password}</ErrorText>}
               </FormGroup>
               <FormGroup>
-                <Label htmlFor="password">Password</Label>
-                <Input id="password" name="password" type="password" placeholder="Create a strong password" value={formData.password} onChange={handleChange} required />
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <PasswordWrapper>
+                  <Input
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    placeholder="Confirm your password"
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                    required
+                  />
+                  <ToggleButton
+                    type="button"
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  >
+                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </ToggleButton>
+                </PasswordWrapper>
+                {errors.confirmPassword && <ErrorText>{errors.confirmPassword}</ErrorText>}
               </FormGroup>
             </FormGrid>
 
-            <Button type="submit" $fullWidth style={{ marginTop: '1rem' }}>
-              Create Account
+            {formError && <FormError>{formError}</FormError>}
+
+            <Button type="submit" $fullWidth disabled={isSubmitting} style={{ marginTop: '1rem' }}>
+              {isSubmitting ? 'Creating Account...' : 'Create Account'}
             </Button>
           </form>
           <FooterText>

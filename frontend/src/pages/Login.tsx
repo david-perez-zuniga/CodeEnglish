@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import styled, { keyframes } from 'styled-components';
+import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '../components/Button';
-import { Input, Label, FormGroup } from '../components/Input';
+import { Input, Label, FormGroup, ErrorText } from '../components/Input';
+import { API } from '../utils/api';
 
 const fadeIn = keyframes`
   from {
@@ -96,7 +98,40 @@ const FooterText = styled.p`
   }
 `;
 
+const PasswordWrapper = styled.div`
+  position: relative;
 
+  input {
+    padding-right: 3rem;
+  }
+`;
+
+const ToggleButton = styled.button`
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+
+  &:hover {
+    color: #e2e8f0;
+  }
+`;
+
+const FormError = styled(ErrorText)`
+  margin-top: 0;
+  margin-bottom: 1rem;
+`;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
 
 interface FormData {
   username: string;
@@ -109,15 +144,58 @@ export const Login = () => {
     username: '',
     password: '',
   });
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    setError('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    navigate('/dashboard');
+    setError('');
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(API.auth.login, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: formData.username.trim(),
+          password: formData.password,
+        }),
+      });
+
+      if (response.status === 401) {
+        setError('Invalid username or password');
+        return;
+      }
+      if (response.status !== 200) {
+        setError('Could not log in. Please try again.');
+        return;
+      }
+
+      const payload: unknown = await response.json();
+      if (!isRecord(payload) || typeof payload.access_token !== 'string') {
+        setError('Could not log in. Please try again.');
+        return;
+      }
+
+      const session = {
+        access_token: payload.access_token,
+        token_type: typeof payload.token_type === 'string' ? payload.token_type : 'bearer',
+        expires_in: typeof payload.expires_in === 'number' ? payload.expires_in : 0,
+        user: isRecord(payload.user) ? payload.user : {},
+      };
+      localStorage.setItem('codeenglish_auth', JSON.stringify(session));
+      navigate('/dashboard');
+    } catch {
+      setError('Could not log in. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -143,18 +221,28 @@ export const Login = () => {
           </FormGroup>
           <FormGroup>
             <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              placeholder="Enter your password"
-              value={formData.password}
-              onChange={handleChange}
-              required
-            />
+            <PasswordWrapper>
+              <Input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Enter your password"
+                value={formData.password}
+                onChange={handleChange}
+                required
+              />
+              <ToggleButton
+                type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((prev) => !prev)}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </ToggleButton>
+            </PasswordWrapper>
           </FormGroup>
-          <Button type="submit" $fullWidth>
-            Login
+          {error && <FormError>{error}</FormError>}
+          <Button type="submit" $fullWidth disabled={isSubmitting}>
+            {isSubmitting ? 'Logging in...' : 'Login'}
           </Button>
         </form>
         <FooterText>

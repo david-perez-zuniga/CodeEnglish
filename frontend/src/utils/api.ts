@@ -44,4 +44,8 @@ export const API = {
       `${BASE}/api/v1/${module}/session?limit=${limit}${verbType ? `&verb_type=${verbType}` : ''}`,
     answer: (module: string, wordId: number) => `${BASE}/api/v1/${module}/words/${wordId}/answer`,
   },
+  auth: {
+    register: `${BASE}/api/v1/auth/register`,
+    login: `${BASE}/api/v1/auth/login`,
+  },
 };
