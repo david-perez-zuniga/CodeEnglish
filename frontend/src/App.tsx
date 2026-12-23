@@ -14,6 +14,7 @@ import { CountriesStudy } from './pages/countries';
 import { GamesHub } from './pages/games/GamesHub';
 import { LearningPage } from './pages/learning';
 import { PracticeHub } from './pages/practice';
+import { ExamPage } from './pages/exam';
 import { Profile } from './pages/profile';
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
             <Route index element={<Dashboard />} />
             <Route path="learning" element={<LearningPage />} />
             <Route path="practice" element={<PracticeHub />} />
+            <Route path="exam" element={<ExamPage />} />
             <Route path="vocabulary" element={<VocabularyStudy />} />
             <Route path="verbs" element={<VerbsStudy />} />
             <Route path="idioms" element={<IdiomsStudy />} />

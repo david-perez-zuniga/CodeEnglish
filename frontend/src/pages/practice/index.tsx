@@ -4,6 +4,7 @@ import {
   BookOpen,
   Dumbbell,
   Globe,
+  GraduationCap,
   Layers,
   Lock,
   MessageCircle,
@@ -29,6 +30,12 @@ import { authorizedFetch } from '../../utils/auth';
 import {
   CardAction,
   ComingSoonBadge,
+  ExamBanner,
+  ExamBannerAction,
+  ExamBannerDesc,
+  ExamBannerIcon,
+  ExamBannerText,
+  ExamBannerTitle,
   ModuleCard,
   ModuleCardStatic,
   ModuleDesc,
@@ -175,6 +182,22 @@ export const PracticeHub = () => {
           <SelectionSubtitle>
             Jump straight into any module. Flashcards and Writing modes are available inside each one.
           </SelectionSubtitle>
+
+          <ExamBanner to="/dashboard/exam">
+            <ExamBannerIcon>
+              <GraduationCap size={26} />
+            </ExamBannerIcon>
+            <ExamBannerText>
+              <ExamBannerTitle>Final Exam</ExamBannerTitle>
+              <ExamBannerDesc>
+                50 questions across all modules · 80% to approve
+              </ExamBannerDesc>
+            </ExamBannerText>
+            <ExamBannerAction>
+              Start Exam
+              <ArrowRight size={18} />
+            </ExamBannerAction>
+          </ExamBanner>
 
           <ModuleGrid>
             {PRACTICE_MODULES.map((item) => {
