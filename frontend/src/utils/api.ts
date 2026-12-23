@@ -39,9 +39,16 @@ export const API = {
     byPage: (id: number) => `${BASE}/api/rt_countries/country/${id}`,
   },
   learning: {
-    progress: (module: string) => `${BASE}/api/v1/${module}/progress`,
-    session: (module: string, limit = 15, verbType?: 'regular' | 'irregular') =>
-      `${BASE}/api/v1/${module}/session?limit=${limit}${verbType ? `&verb_type=${verbType}` : ''}`,
+    progress: (module: string, verbType?: 'regular' | 'irregular') =>
+      `${BASE}/api/v1/${module}/progress${verbType ? `?verb_type=${verbType}` : ''}`,
+    session: (
+      module: string,
+      limit = 15,
+      verbType?: 'regular' | 'irregular',
+      pool?: 'studied',
+    ) =>
+      `${BASE}/api/v1/${module}/session?limit=${limit}` +
+      `${verbType ? `&verb_type=${verbType}` : ''}${pool ? `&pool=${pool}` : ''}`,
     answer: (module: string, wordId: number) => `${BASE}/api/v1/${module}/words/${wordId}/answer`,
   },
   auth: {
