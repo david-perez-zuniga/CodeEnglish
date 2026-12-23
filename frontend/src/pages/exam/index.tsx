@@ -159,14 +159,21 @@ export const ExamPage = () => {
   const [showErrors, setShowErrors] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
   const pendingNavigationRef = useRef<string | null>(null);
+  const backNavigationRef = useRef(false);
+  const leavingRef = useRef(false);
 
   const cancelExit = useCallback(() => {
     pendingNavigationRef.current = null;
+    if (backNavigationRef.current) {
+      // Re-arma el centinela del historial para seguir bloqueando el botón atrás.
+      backNavigationRef.current = false;
+      window.history.pushState(null, '', window.location.href);
+    }
     setExitOpen(false);
   }, []);
 
   const requestExit = useCallback((target?: string) => {
-    pendingNavigationRef.current = target ?? '/dashboard/practice';
+    pendingNavigationRef.current = target ?? null;
     setExitOpen(true);
   }, []);
 
@@ -195,7 +202,12 @@ export const ExamPage = () => {
     };
 
     const handlePopState = () => {
-      window.history.pushState(null, '', window.location.href);
+      if (leavingRef.current) return;
+      if (backNavigationRef.current) {
+        window.history.pushState(null, '', window.location.href);
+        return;
+      }
+      backNavigationRef.current = true;
       requestExit();
     };
 
@@ -324,10 +336,22 @@ export const ExamPage = () => {
   };
 
   const handleLeaveExam = () => {
-    const target = pendingNavigationRef.current ?? '/dashboard/practice';
+    const target = pendingNavigationRef.current;
+    const wasBack = backNavigationRef.current;
     pendingNavigationRef.current = null;
+    backNavigationRef.current = false;
     setExitOpen(false);
-    navigate(target);
+    if (target) {
+      navigate(target);
+      return;
+    }
+    if (wasBack) {
+      // Confirmar el atrás vuelve a la ruta anterior real.
+      leavingRef.current = true;
+      window.history.back();
+      return;
+    }
+    navigate('/dashboard/practice');
   };
 
   const currentSection =
@@ -366,7 +390,7 @@ export const ExamPage = () => {
               <GraduationCap size={20} />
               Final Exam
             </HeaderTitle>
-            <ExitExamButton type="button" onClick={() => requestExit()}>
+            <ExitExamButton type="button" onClick={() => requestExit('/dashboard/practice')}>
               <LogOut size={16} />
               Exit exam
             </ExitExamButton>

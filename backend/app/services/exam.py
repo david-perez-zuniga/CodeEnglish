@@ -221,18 +221,20 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
                     )
                 ).scalars().all()
             )
+            # El prompt de conjugación es el significado en español: se deduplica
+            # por ese texto (dos verbos distintos pueden compartir significado).
             used_verb_labels = used_labels.get("verbs", set())
             studied_rows = [
                 row
                 for row in all_verbs
                 if row[0].id in studied_ids
-                and _normalize_label(row[0].base_form) not in used_verb_labels
+                and _normalize_label(row[0].meaning) not in used_verb_labels
             ]
             other_rows = [
                 row
                 for row in all_verbs
                 if row[0].id not in studied_ids
-                and _normalize_label(row[0].base_form) not in used_verb_labels
+                and _normalize_label(row[0].meaning) not in used_verb_labels
             ]
             random.shuffle(studied_rows)
             random.shuffle(other_rows)
@@ -241,7 +243,7 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
             for row in [*studied_rows, *other_rows]:
                 if len(chosen) == slot.count:
                     break
-                label = _normalize_label(row[0].base_form)
+                label = _normalize_label(row[0].meaning)
                 if label in taken_verb_labels:
                     continue
                 taken_verb_labels.add(label)

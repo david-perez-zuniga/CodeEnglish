@@ -351,3 +351,37 @@ async def test_exam_does_not_repeat_duplicate_verbs(monkeypatch):
     prompts = [q["prompt"] for q in result["questions"] if q["module"] == "verbs"]
     assert len(prompts) == len(set(prompts))
     assert len(prompts) == 4
+
+
+# Verbos distintos con el mismo significado tampoco repiten el prompt (el prompt es el significado)
+async def test_exam_does_not_repeat_prompts_for_distinct_verbs_with_same_meaning(monkeypatch):
+    async with TestingSessionLocal() as session:
+        session.sync_session.expire_on_commit = False
+        user_id = await _create_user(session, username="examdupsame")
+        page = Page(page_number=36, module_type="verbs", subtitle="Irregular Verbs")
+        session.add(page)
+        await session.commit()
+        session.add_all(
+            [
+                Verb(
+                    pages_id=page.id,
+                    page_number=36,
+                    base_form=base,
+                    meaning=meaning,
+                    present="",
+                    simple_past="x",
+                    present_part="xing",
+                    past_part="x",
+                )
+                for base, meaning in [("Catch", "Agarrar"), ("Hold", "Agarrar")]
+                + [(f"Verb{index}", f"Meaning{index}") for index in range(10)]
+            ]
+        )
+        await session.commit()
+        monkeypatch.setattr(exam.random, "shuffle", lambda _seq: None)
+
+        result = await exam.build_exam(session, user_id)
+
+    prompts = [q["prompt"] for q in result["questions"] if q["module"] == "verbs"]
+    assert len(prompts) == 10
+    assert len(set(prompts)) == 10
