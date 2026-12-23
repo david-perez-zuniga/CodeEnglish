@@ -11,6 +11,7 @@ from sqlalchemy import text
 import app.models  # noqa: F401  # registra todas las tablas en Base.metadata
 from app.api.routes.rt_auth import router as router_Auth
 from app.api.routes.rt_countries import router as router_Country
+from app.api.routes.rt_exam import router as router_Exam
 from app.api.routes.rt_idioms import router as router_Idiom
 from app.api.routes.rt_learning import router as router_Learning
 from app.api.routes.rt_pages import router as router_Page
@@ -75,6 +76,7 @@ app.include_router(router_Country, prefix="/api/rt_countries", tags=["countries"
 app.include_router(router_Learning, tags=["learning"])
 app.include_router(router_Auth, tags=["auth"])
 app.include_router(router_Profile, tags=["profile"])
+app.include_router(router_Exam, tags=["exam"])
 
 
 @app.exception_handler(Exception)

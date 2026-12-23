@@ -38,6 +38,9 @@ export const API = {
   countries: {
     byPage: (id: number) => `${BASE}/api/rt_countries/country/${id}`,
   },
+  exam: {
+    detail: `${BASE}/api/v1/exam`,
+  },
   learning: {
     progress: (module: string, verbType?: 'regular' | 'irregular') =>
       `${BASE}/api/v1/${module}/progress${verbType ? `?verb_type=${verbType}` : ''}`,

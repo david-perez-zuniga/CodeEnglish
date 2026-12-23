@@ -550,6 +550,7 @@ def test_v1_routes_exposed():
         "/api/v1/profile",
         "/api/v1/profile/username",
         "/api/v1/profile/password",
+        "/api/v1/exam",
     }
 
 
