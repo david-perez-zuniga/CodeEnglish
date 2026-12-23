@@ -167,12 +167,12 @@ def test_change_password(client):
     assert new_login.status_code == 200
 
 
-# Tokens inválidos, expirados o de usuarios inexistentes no acceden al progreso
+# Tokens inválidos, manipulados o de usuarios inexistentes no acceden al progreso
 def test_learning_rejects_bad_tokens(client):
     from app.services import auth
 
-    expired, _ = auth.create_access_token(1)
-    tampered = expired[:-2] + "xx"
+    signed, _ = auth.create_access_token(1)
+    tampered = signed[:-2] + "xx"
     unknown_user, _ = auth.create_access_token(999999)
 
     for header in (
