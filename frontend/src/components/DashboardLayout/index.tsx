@@ -1,4 +1,5 @@
 import { Outlet, useNavigate } from 'react-router-dom';
+import { clearSession, getCurrentUser } from '../../utils/auth';
 import { Dumbbell, Gamepad2, GraduationCap, LayoutDashboard, LogOut, User } from 'lucide-react';
 import {
   Avatar,
@@ -25,8 +26,12 @@ const navItems = [
 
 export const DashboardLayout = () => {
   const navigate = useNavigate();
+  const user = getCurrentUser();
 
-  const handleLogout = () => navigate('/');
+  const handleLogout = () => {
+    clearSession();
+    navigate('/');
+  };
 
   return (
     <LayoutRoot>
@@ -56,8 +61,8 @@ export const DashboardLayout = () => {
             <User size={20} />
           </Avatar>
           <ProfileInfo>
-            <strong>Developer</strong>
-            <span>View profile &amp; progress</span>
+            <strong>{user?.username ?? 'Account'}</strong>
+            <span>{user ? `${user.name} ${user.lastname}`.trim() : 'View profile & progress'}</span>
           </ProfileInfo>
         </ProfileWidget>
 

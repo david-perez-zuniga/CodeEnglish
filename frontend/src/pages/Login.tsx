@@ -5,6 +5,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Input, Label, FormGroup, ErrorText } from '../components/Input';
 import { API } from '../utils/api';
+import { saveSession, type AuthSession, type AuthUser } from '../utils/auth';
 
 const fadeIn = keyframes`
   from {
@@ -183,13 +184,32 @@ export const Login = () => {
         return;
       }
 
-      const session = {
+      const userRecord = isRecord(payload.user) ? payload.user : null;
+      if (
+        !userRecord ||
+        typeof userRecord.id !== 'number' ||
+        typeof userRecord.username !== 'string'
+      ) {
+        setError('Could not log in. Please try again.');
+        return;
+      }
+
+      const user: AuthUser = {
+        id: userRecord.id,
+        username: userRecord.username,
+        name: typeof userRecord.name === 'string' ? userRecord.name : '',
+        lastname: typeof userRecord.lastname === 'string' ? userRecord.lastname : '',
+        birth_date: typeof userRecord.birth_date === 'string' ? userRecord.birth_date : '',
+        email: typeof userRecord.email === 'string' ? userRecord.email : '',
+      };
+
+      const session: AuthSession = {
         access_token: payload.access_token,
         token_type: typeof payload.token_type === 'string' ? payload.token_type : 'bearer',
         expires_in: typeof payload.expires_in === 'number' ? payload.expires_in : 0,
-        user: isRecord(payload.user) ? payload.user : {},
+        user,
       };
-      localStorage.setItem('codeenglish_auth', JSON.stringify(session));
+      saveSession(session);
       navigate('/dashboard');
     } catch {
       setError('Could not log in. Please try again.');

@@ -3,6 +3,7 @@ import { Welcome } from './pages/Welcome';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { DashboardLayout } from './components/DashboardLayout';
+import { RequireAuth } from './components/RequireAuth';
 import { Dashboard } from './pages/Dashboard';
 import { VocabularyStudy } from './pages/vocabulary';
 import { VerbsStudy } from './pages/verbs';
@@ -21,17 +22,19 @@ function App() {
         <Route path="/" element={<Welcome />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<DashboardLayout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="learning" element={<LearningPage />} />
-          <Route path="practice" element={<PracticeHub />} />
-          <Route path="vocabulary" element={<VocabularyStudy />} />
-          <Route path="verbs" element={<VerbsStudy />} />
-          <Route path="idioms" element={<IdiomsStudy />} />
-          <Route path="synonyms" element={<SynonymsStudy />} />
-          <Route path="sayings" element={<SayingsStudy />} />
-          <Route path="countries" element={<CountriesStudy />} />
-          <Route path="games" element={<GamesHub />} />
+        <Route element={<RequireAuth />}>
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="learning" element={<LearningPage />} />
+            <Route path="practice" element={<PracticeHub />} />
+            <Route path="vocabulary" element={<VocabularyStudy />} />
+            <Route path="verbs" element={<VerbsStudy />} />
+            <Route path="idioms" element={<IdiomsStudy />} />
+            <Route path="synonyms" element={<SynonymsStudy />} />
+            <Route path="sayings" element={<SayingsStudy />} />
+            <Route path="countries" element={<CountriesStudy />} />
+            <Route path="games" element={<GamesHub />} />
+          </Route>
         </Route>
       </Routes>
     </BrowserRouter>
