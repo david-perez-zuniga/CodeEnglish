@@ -355,15 +355,19 @@ export const Profile = () => {
 
     setPasswordSubmitting(true);
     try {
-      const response = await authorizedFetch(API.profile.password, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          current_password: currentPassword,
-          new_password: newPassword,
-          confirm_password: confirmPassword,
-        }),
-      });
+      const response = await authorizedFetch(
+        API.profile.password,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            current_password: currentPassword,
+            new_password: newPassword,
+            confirm_password: confirmPassword,
+          }),
+        },
+        { redirectOnUnauthorized: false },
+      );
 
       if (response.status === 401) {
         setPasswordError('Current password is incorrect');

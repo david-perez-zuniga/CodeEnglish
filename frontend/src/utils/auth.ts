@@ -87,10 +87,17 @@ export const getUserScope = (): string => {
   return username ? username : 'guest';
 };
 
+export interface AuthorizedFetchOptions {
+  /** Si es false, un 401 no cierra la sesión ni redirige (ej. contraseña actual incorrecta). */
+  redirectOnUnauthorized?: boolean;
+}
+
 export const authorizedFetch = async (
   input: RequestInfo | URL,
   init?: RequestInit,
+  options: AuthorizedFetchOptions = {},
 ): Promise<Response> => {
+  const { redirectOnUnauthorized = true } = options;
   const session = getSession();
   const headers = new Headers(init?.headers);
   if (session?.access_token) {
@@ -99,7 +106,7 @@ export const authorizedFetch = async (
 
   const response = await fetch(input, { ...init, headers });
 
-  if (response.status === 401) {
+  if (response.status === 401 && redirectOnUnauthorized) {
     clearSession();
     window.location.assign('/login');
   }
