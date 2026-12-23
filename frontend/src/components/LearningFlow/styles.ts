@@ -24,6 +24,14 @@ export const SummaryResult = styled.p`
   text-align: center;
 `;
 
+export const SessionReview = styled.div`
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1.75rem;
+`;
+
 export const SummaryActions = styled.div`
   display: flex;
   align-items: center;

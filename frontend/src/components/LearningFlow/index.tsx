@@ -17,9 +17,17 @@ import { GlobalProgressBar } from '../GlobalProgressBar';
 import { WritingMode } from '../WritingMode';
 import { QuizCard } from '../QuizCard';
 import type { LearningModuleName } from '../../types/learning';
+import {
+  CorrectItem,
+  EmptyReviewText,
+  FailedItem,
+  FailedList,
+  ReviewGroupTitle,
+} from '../../features/learning/styles';
 import { STUDY_MODES, useLearningFlow } from './hooks';
 import {
   EntryActions,
+  SessionReview,
   StateMessage,
   SummaryResult,
   SummaryActions,
@@ -49,6 +57,7 @@ export const LearningFlow = ({ module, headerTitle, selectionTitle }: LearningFl
     quiz,
     correctCount,
     incorrectCount,
+    sessionAnswers,
     handleBack,
     handleBackToModule,
     startSession,
@@ -63,6 +72,9 @@ export const LearningFlow = ({ module, headerTitle, selectionTitle }: LearningFl
     : view === 'summary'
       ? 'Session Summary'
       : `Mode: ${studyMode.toUpperCase()}`;
+
+  const correctWords = sessionAnswers.filter((item) => item.isCorrect);
+  const incorrectWords = sessionAnswers.filter((item) => !item.isCorrect);
 
   return (
     <Container>
@@ -164,6 +176,38 @@ export const LearningFlow = ({ module, headerTitle, selectionTitle }: LearningFl
             <SummaryResult>
               {correctCount} correct / {incorrectCount} incorrect
             </SummaryResult>
+            <SessionReview>
+              <ReviewGroupTitle $tone="correct">
+                Correct words ({correctWords.length})
+              </ReviewGroupTitle>
+              {correctWords.length === 0 ? (
+                <EmptyReviewText>No correct words in this session.</EmptyReviewText>
+              ) : (
+                <FailedList>
+                  {correctWords.map((item) => (
+                    <CorrectItem key={item.id}>
+                      <span>{item.word}</span>
+                      <strong>{item.translation}</strong>
+                    </CorrectItem>
+                  ))}
+                </FailedList>
+              )}
+              <ReviewGroupTitle $tone="wrong">
+                Incorrect words ({incorrectWords.length})
+              </ReviewGroupTitle>
+              {incorrectWords.length === 0 ? (
+                <EmptyReviewText>No incorrect words. Great job!</EmptyReviewText>
+              ) : (
+                <FailedList>
+                  {incorrectWords.map((item) => (
+                    <FailedItem key={item.id}>
+                      <span>{item.word}</span>
+                      <strong>{item.translation}</strong>
+                    </FailedItem>
+                  ))}
+                </FailedList>
+              )}
+            </SessionReview>
             <SummaryActions>
               <SecondaryButton type="button" onClick={handleBackToModule}>
                 Back to Module

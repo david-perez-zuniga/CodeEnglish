@@ -15,6 +15,13 @@ export interface LearningItem {
 
 export const STUDY_MODES = ['flashcards', 'writing'] as const;
 
+export interface SessionAnswerRecord {
+  id: number;
+  word: string;
+  translation: string;
+  isCorrect: boolean;
+}
+
 export const useLearningFlow = (module: LearningModuleName) => {
   const [view, setView] = useState<ViewState>('entry');
   const [studyMode, setStudyMode] = useState<StudyMode>('flashcards');
@@ -27,6 +34,7 @@ export const useLearningFlow = (module: LearningModuleName) => {
   const [currentWordMode, setCurrentWordMode] = useState<'english' | 'spanish'>('english');
   const [correctCount, setCorrectCount] = useState(0);
   const [incorrectCount, setIncorrectCount] = useState(0);
+  const [sessionAnswers, setSessionAnswers] = useState<SessionAnswerRecord[]>([]);
   const writingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingAnswersRef = useRef<Promise<unknown>[]>([]);
 
@@ -109,6 +117,15 @@ export const useLearningFlow = (module: LearningModuleName) => {
       setIncorrectCount((prev) => prev + 1);
     }
     if (currentWord) {
+      setSessionAnswers((prev) => [
+        ...prev,
+        {
+          id: currentWord.id,
+          word: currentWord.word,
+          translation: currentWord.translation,
+          isCorrect,
+        },
+      ]);
       reportAnswer(currentWord.id, isCorrect);
     }
   };
@@ -131,6 +148,7 @@ export const useLearningFlow = (module: LearningModuleName) => {
       setCurrentWordIndex(0);
       setCorrectCount(0);
       setIncorrectCount(0);
+      setSessionAnswers([]);
       setCurrentWordMode(Math.random() < 0.5 ? 'english' : 'spanish');
       setView('study');
     } catch (error) {
@@ -139,6 +157,7 @@ export const useLearningFlow = (module: LearningModuleName) => {
       setCurrentWordIndex(0);
       setCorrectCount(0);
       setIncorrectCount(0);
+      setSessionAnswers([]);
       setView('study');
     } finally {
       setLoadingSession(false);
@@ -172,6 +191,7 @@ export const useLearningFlow = (module: LearningModuleName) => {
     setCurrentWordIndex(0);
     setCorrectCount(0);
     setIncorrectCount(0);
+    setSessionAnswers([]);
     setProgressLoading(true);
     setProgressError(false);
     void loadProgress();
@@ -197,6 +217,7 @@ export const useLearningFlow = (module: LearningModuleName) => {
     quiz,
     correctCount,
     incorrectCount,
+    sessionAnswers,
     handleBack,
     handleBackToModule,
     startSession,

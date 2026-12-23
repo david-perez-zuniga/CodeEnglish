@@ -20,10 +20,12 @@ import type { QuizOption } from '../../utils/quiz';
 import { PASS_MIN_CORRECT, SESSION_SIZE } from './roadmapConfig';
 import { isPassingScore } from './useRoadmapProgress';
 import {
+  CorrectItem,
+  EmptyReviewText,
   FailedItem,
   FailedList,
-  FailedListTitle,
   PrimaryButton,
+  ReviewGroupTitle,
   ResultActions,
   ResultCard,
   ResultHint,
@@ -50,6 +52,7 @@ interface AnswerRecord {
 interface GateResult {
   correct: number;
   total: number;
+  correctWords: LearningWord[];
   failed: LearningWord[];
 }
 
@@ -135,10 +138,13 @@ export const PracticeGate = ({
     const records = answersRef.current;
     const correct = records.filter((record) => record.isCorrect).length;
     const total = quizItems.length;
+    const correctWords = records
+      .filter((record) => record.isCorrect)
+      .map((record) => record.word);
     const failed = records
       .filter((record) => !record.isCorrect)
       .map((record) => record.word);
-    setResult({ correct, total, failed });
+    setResult({ correct, total, correctWords, failed });
     if (isPassingScore(correct, total)) {
       setPhase('passed');
       onPass(correct);
@@ -158,6 +164,43 @@ export const PracticeGate = ({
 
   const scorePercentage =
     result && result.total > 0 ? Math.round((result.correct / result.total) * 100) : 0;
+
+  const renderReviewLists = () =>
+    result && (
+      <>
+        <ReviewGroupTitle $tone="correct">
+          Correct words ({result.correctWords.length})
+        </ReviewGroupTitle>
+        {result.correctWords.length === 0 ? (
+          <EmptyReviewText>No correct words in this attempt.</EmptyReviewText>
+        ) : (
+          <FailedList>
+            {result.correctWords.map((word) => (
+              <CorrectItem key={word.id}>
+                <span>{word.word}</span>
+                <strong>{word.meaning}</strong>
+              </CorrectItem>
+            ))}
+          </FailedList>
+        )}
+
+        <ReviewGroupTitle $tone="wrong">
+          Words to review ({result.failed.length})
+        </ReviewGroupTitle>
+        {result.failed.length === 0 ? (
+          <EmptyReviewText>No missed words. All answers were correct.</EmptyReviewText>
+        ) : (
+          <FailedList>
+            {result.failed.map((word) => (
+              <FailedItem key={word.id}>
+                <span>{word.word}</span>
+                <strong>{word.meaning}</strong>
+              </FailedItem>
+            ))}
+          </FailedList>
+        )}
+      </>
+    );
 
   return (
     <Container>
@@ -208,6 +251,7 @@ export const PracticeGate = ({
               {result ? `${result.correct} / ${result.total} correct (${scorePercentage}%)` : ''}
             </ResultScore>
             <ResultHint>The next step on your roadmap is now unlocked.</ResultHint>
+            {renderReviewLists()}
             <PrimaryButton type="button" onClick={onContinue}>
               Continue Roadmap
             </PrimaryButton>
@@ -225,17 +269,7 @@ export const PracticeGate = ({
               You need at least 80% correct ({PASS_MIN_CORRECT} of {SESSION_SIZE}) to unlock the
               next step. The next step stays locked until you pass.
             </ResultHint>
-            {result && result.failed.length > 0 && (
-              <FailedList>
-                <FailedListTitle>Words to review</FailedListTitle>
-                {result.failed.map((word) => (
-                  <FailedItem key={word.id}>
-                    <span>{word.word}</span>
-                    <strong>{word.meaning}</strong>
-                  </FailedItem>
-                ))}
-              </FailedList>
-            )}
+            {renderReviewLists()}
             <ResultActions>
               <SecondaryButton type="button" onClick={onReviewCards}>
                 <RotateCcw size={18} />

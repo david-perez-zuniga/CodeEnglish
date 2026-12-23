@@ -287,6 +287,47 @@ export const FailedItem = styled.li`
   }
 `;
 
+export const ReviewGroupTitle = styled.p<{ $tone?: 'correct' | 'wrong' }>`
+  margin: 0 0 0.5rem;
+  width: 100%;
+  text-align: left;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: ${({ $tone }) => ($tone === 'correct' ? '#6ee7b7' : '#fca5a5')};
+  font-weight: 700;
+`;
+
+export const EmptyReviewText = styled.p`
+  width: 100%;
+  text-align: left;
+  margin: 0 0 1.25rem;
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.55);
+`;
+
+export const CorrectItem = styled.li`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  background: rgba(52, 211, 153, 0.08);
+  border: 1px solid rgba(52, 211, 153, 0.25);
+
+  span {
+    color: white;
+    font-weight: 600;
+  }
+
+  strong {
+    color: #6ee7b7;
+    font-weight: 700;
+    text-align: right;
+  }
+`;
+
 /* ---------- Roadmap ---------- */
 export const Timeline = styled.div`
   width: 100%;
