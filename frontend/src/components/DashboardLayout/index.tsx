@@ -27,6 +27,10 @@ const navItems = [
 export const DashboardLayout = () => {
   const navigate = useNavigate();
   const user = getCurrentUser();
+  const displayName = user?.username?.trim() || 'Account';
+  const fullName = [user?.name, user?.lastname]
+    .filter((part): part is string => typeof part === 'string' && part.trim() !== '')
+    .join(' ');
 
   const handleLogout = () => {
     clearSession();
@@ -61,8 +65,8 @@ export const DashboardLayout = () => {
             <User size={20} />
           </Avatar>
           <ProfileInfo>
-            <strong>{user?.username ?? 'Account'}</strong>
-            <span>{user ? `${user.name} ${user.lastname}`.trim() : 'View profile & progress'}</span>
+            <strong>{displayName}</strong>
+            <span>{fullName || 'View profile & progress'}</span>
           </ProfileInfo>
         </ProfileWidget>
 

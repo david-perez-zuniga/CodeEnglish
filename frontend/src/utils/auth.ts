@@ -35,7 +35,14 @@ export const getSession = (): AuthSession | null => {
     const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
     if (!raw) return null;
     const session = JSON.parse(raw) as AuthSession;
-    if (!session?.access_token || !session?.user) return null;
+    if (
+      !session?.access_token ||
+      !session.user ||
+      typeof session.user.username !== 'string' ||
+      session.user.username.trim() === ''
+    ) {
+      return null;
+    }
     const payload = decodeTokenPayload(session.access_token);
     if (!payload?.exp || payload.exp * 1000 <= Date.now()) return null;
     return session;
