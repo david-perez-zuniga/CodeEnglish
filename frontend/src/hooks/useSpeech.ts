@@ -38,8 +38,11 @@ const getVoiceCandidates = (synthesis: SpeechSynthesis): (SpeechSynthesisVoice |
   enUs.filter((voice) => !voice.localService).forEach(add);
   otherEnglish.filter((voice) => voice.localService).forEach(add);
   otherEnglish.filter((voice) => !voice.localService).forEach(add);
-  candidates.push(null);
-  return candidates.slice(0, MAX_VOICE_ATTEMPTS - 1).concat([null]);
+  // Se acota la lista y se garantiza que la voz por defecto (null) sea la última
+  // sin duplicarla cuando hay muy pocas voces.
+  const bounded = candidates.slice(0, MAX_VOICE_ATTEMPTS - 1);
+  bounded.push(null);
+  return bounded;
 };
 
 export const useSpeech = () => {
