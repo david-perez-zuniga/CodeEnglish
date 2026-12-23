@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { LearningWord } from '../../types/learning';
 import { API } from '../../utils/api';
+import { authorizedFetch } from '../../utils/auth';
 import {
   getPhaseAnswer,
   INITIAL_LIVES,
@@ -127,7 +128,7 @@ export const useBossFightGame = (
 
   const reportAnswer = useCallback(
     (wordId: number, isCorrect: boolean) => {
-      void fetch(API.learning.answer(module, wordId), {
+      void authorizedFetch(API.learning.answer(module, wordId), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'writing', is_correct: isCorrect }),
@@ -178,7 +179,7 @@ export const useBossFightGame = (
     clearTimers();
 
     try {
-      const response = await fetch(
+      const response = await authorizedFetch(
         API.learning.session(module, SESSION_SIZE, verbType === 'all' ? undefined : verbType),
         {
           signal: controller.signal,

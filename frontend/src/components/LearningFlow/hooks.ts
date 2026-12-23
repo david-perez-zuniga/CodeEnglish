@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LearningModuleName, LearningWord, ModuleProgress } from '../../types/learning';
 import { API } from '../../utils/api';
+import { authorizedFetch } from '../../utils/auth';
 import { buildQuizOptions } from '../../utils/quiz';
 
 export type StudyMode = 'flashcards' | 'writing';
@@ -35,7 +36,7 @@ export const useLearningFlow = (module: LearningModuleName) => {
       pendingAnswersRef.current = [];
     }
     try {
-      const response = await fetch(API.learning.progress(module));
+      const response = await authorizedFetch(API.learning.progress(module));
       if (!response.ok) {
         throw new Error(`Progress request failed with status ${response.status}`);
       }
@@ -93,7 +94,7 @@ export const useLearningFlow = (module: LearningModuleName) => {
   }, [currentWord, askEnglish, words]);
 
   const reportAnswer = (wordId: number, isCorrect: boolean) => {
-    const request = fetch(API.learning.answer(module, wordId), {
+    const request = authorizedFetch(API.learning.answer(module, wordId), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode: studyMode === 'writing' ? 'writing' : 'flashcard', is_correct: isCorrect }),
@@ -116,7 +117,7 @@ export const useLearningFlow = (module: LearningModuleName) => {
     clearWritingTimer();
     setLoadingSession(true);
     try {
-      const response = await fetch(API.learning.session(module, 15));
+      const response = await authorizedFetch(API.learning.session(module, 15));
       if (!response.ok) {
         throw new Error(`Session request failed with status ${response.status}`);
       }

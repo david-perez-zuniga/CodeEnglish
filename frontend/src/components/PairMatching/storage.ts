@@ -1,13 +1,15 @@
+import { getUserScope } from '../../utils/auth';
+import { PAIR_MATCHING_MODULES } from './constants';
 import type { PairMatchingModule } from './types';
 
 const BEST_SCORE_PREFIX = 'pairMatching:bestScore:';
 const BEST_TIME_PREFIX = 'pairMatching:bestTime:';
 
 export const bestScoreKey = (module: PairMatchingModule): string =>
-  `${BEST_SCORE_PREFIX}${module}`;
+  `${BEST_SCORE_PREFIX}${module}:${getUserScope()}`;
 
 export const bestTimeKey = (module: PairMatchingModule): string =>
-  `${BEST_TIME_PREFIX}${module}`;
+  `${BEST_TIME_PREFIX}${module}:${getUserScope()}`;
 
 export const getBestScore = (module: PairMatchingModule): number => {
   if (typeof window === 'undefined') return 0;
@@ -54,3 +56,16 @@ export const saveBestTime = (module: PairMatchingModule, timeMs: number): void =
     // Storage may be unavailable (private mode, quota, etc.). Ignore safely.
   }
 };
+
+export interface PairMatchingRecord {
+  module: PairMatchingModule;
+  bestScore: number;
+  bestTime: number | null;
+}
+
+export const getUserRecords = (): PairMatchingRecord[] =>
+  PAIR_MATCHING_MODULES.map((module) => ({
+    module,
+    bestScore: getBestScore(module),
+    bestTime: getBestTime(module),
+  })).filter((record) => record.bestScore > 0 || record.bestTime !== null);

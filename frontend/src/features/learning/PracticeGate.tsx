@@ -14,6 +14,7 @@ import {
 } from '../../components/StudyShared';
 import type { LearningModuleName, LearningWord } from '../../types/learning';
 import { API } from '../../utils/api';
+import { authorizedFetch } from '../../utils/auth';
 import { buildQuizOptions } from '../../utils/quiz';
 import type { QuizOption } from '../../utils/quiz';
 import { PASS_MIN_CORRECT, SESSION_SIZE } from './roadmapConfig';
@@ -103,7 +104,7 @@ export const PracticeGate = ({
   const reportAnswer = useCallback(
     (wordId: number, isCorrect: boolean) => {
       // Se reporta en segundo plano: no se espera la respuesta.
-      void fetch(API.learning.answer(module, wordId), {
+      void authorizedFetch(API.learning.answer(module, wordId), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'flashcard', is_correct: isCorrect }),

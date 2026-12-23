@@ -48,4 +48,9 @@ export const API = {
     register: `${BASE}/api/v1/auth/register`,
     login: `${BASE}/api/v1/auth/login`,
   },
+  profile: {
+    detail: `${BASE}/api/v1/profile`,
+    username: `${BASE}/api/v1/profile/username`,
+    password: `${BASE}/api/v1/profile/password`,
+  },
 };

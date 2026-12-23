@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { clearSession, getCurrentUser } from '../../utils/auth';
+import { clearSession, getCurrentUser, subscribeSession, type AuthUser } from '../../utils/auth';
 import { Dumbbell, Gamepad2, GraduationCap, LayoutDashboard, LogOut, User } from 'lucide-react';
 import {
   Avatar,
@@ -26,11 +27,17 @@ const navItems = [
 
 export const DashboardLayout = () => {
   const navigate = useNavigate();
-  const user = getCurrentUser();
+  const [user, setUser] = useState<AuthUser | null>(() => getCurrentUser());
   const displayName = user?.username?.trim() || 'Account';
   const fullName = [user?.name, user?.lastname]
     .filter((part): part is string => typeof part === 'string' && part.trim() !== '')
     .join(' ');
+
+  useEffect(() => {
+    return subscribeSession(() => {
+      setUser(getCurrentUser());
+    });
+  }, []);
 
   const handleLogout = () => {
     clearSession();

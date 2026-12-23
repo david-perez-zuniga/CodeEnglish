@@ -14,6 +14,7 @@ import { CountriesStudy } from './pages/countries';
 import { GamesHub } from './pages/games/GamesHub';
 import { LearningPage } from './pages/learning';
 import { PracticeHub } from './pages/practice';
+import { Profile } from './pages/profile';
 
 function App() {
   return (
@@ -34,6 +35,7 @@ function App() {
             <Route path="sayings" element={<SayingsStudy />} />
             <Route path="countries" element={<CountriesStudy />} />
             <Route path="games" element={<GamesHub />} />
+            <Route path="profile" element={<Profile />} />
           </Route>
         </Route>
       </Routes>

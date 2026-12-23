@@ -1,4 +1,5 @@
 import type { LearningModuleName } from '../../types/learning';
+import { getUserScope } from '../../utils/auth';
 
 export type RoadmapStepKind = 'module' | 'comingSoon' | 'challenge';
 export type RoadmapVerbType = 'regular' | 'irregular';
@@ -20,8 +21,12 @@ export interface RoadmapPhase {
   steps: RoadmapStep[];
 }
 
-// Clave exacta de persistencia local (todavía no hay login).
+// Clave base del roadmap; el progreso real se guarda por usuario con
+// getRoadmapStorageKey() para que cada cuenta tenga su propio recorrido.
 export const ROADMAP_STORAGE_KEY = 'codeenglish_roadmap_progress';
+
+export const getRoadmapStorageKey = (): string =>
+  `${ROADMAP_STORAGE_KEY}:${getUserScope()}`;
 
 // Cada paso del roadmap evalúa 15 palabras y exige >= 80% (12 aciertos).
 export const SESSION_SIZE = 15;

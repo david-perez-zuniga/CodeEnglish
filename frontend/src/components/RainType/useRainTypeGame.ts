@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { LearningWord } from '../../types/learning';
 import { API } from '../../utils/api';
+import { authorizedFetch } from '../../utils/auth';
 import { isCorrectAnswer, normalizeText, startsWithTyped } from './normalize';
 import { getHighScore, saveHighScore } from './storage';
 import type {
@@ -128,7 +129,7 @@ export const useRainTypeGame = (
 
   const reportAnswer = useCallback(
     (wordId: number, isCorrect: boolean) => {
-      void fetch(API.learning.answer(module, wordId), {
+      void authorizedFetch(API.learning.answer(module, wordId), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'writing', is_correct: isCorrect }),
@@ -175,7 +176,7 @@ export const useRainTypeGame = (
     abortRef.current = controller;
 
     try {
-      const response = await fetch(API.learning.session(module, 15), {
+      const response = await authorizedFetch(API.learning.session(module, 15), {
         signal: controller.signal,
       });
       if (!response.ok) {

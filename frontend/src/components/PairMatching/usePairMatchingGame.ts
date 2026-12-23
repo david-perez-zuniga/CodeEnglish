@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LearningWord } from '../../types/learning';
 import { API } from '../../utils/api';
+import { authorizedFetch } from '../../utils/auth';
 import { PAIRS_PER_BOARD } from './constants';
 import { getBestScore, getBestTime, saveBestScore, saveBestTime } from './storage';
 import type { PairMatchingCard, PairMatchingModule, PairMatchingStatus } from './types';
@@ -99,7 +100,7 @@ export const usePairMatchingGame = (module: PairMatchingModule): UsePairMatching
 
   const reportAnswer = useCallback(
     (wordId: number, isCorrect: boolean) => {
-      void fetch(API.learning.answer(module, wordId), {
+      void authorizedFetch(API.learning.answer(module, wordId), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'flashcard', is_correct: isCorrect }),
@@ -134,7 +135,7 @@ export const usePairMatchingGame = (module: PairMatchingModule): UsePairMatching
     clearMismatchTimers();
 
     try {
-      const response = await fetch(API.learning.session(module, PAIRS_PER_BOARD), {
+      const response = await authorizedFetch(API.learning.session(module, PAIRS_PER_BOARD), {
         signal: controller.signal,
       });
       if (!response.ok) {

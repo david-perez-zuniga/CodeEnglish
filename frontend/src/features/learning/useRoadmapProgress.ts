@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { PASS_RATIO, ROADMAP_STEPS, ROADMAP_STORAGE_KEY } from './roadmapConfig';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { subscribeSession } from '../../utils/auth';
+import { PASS_RATIO, ROADMAP_STEPS, getRoadmapStorageKey } from './roadmapConfig';
 
 export type RoadmapStepState = 'locked' | 'unlocked' | 'in_progress' | 'completed';
 export type PersistedStepStatus = 'in_progress' | 'completed';
@@ -50,7 +51,7 @@ export const parseProgress = (raw: string | null): RoadmapProgressData => {
 const readProgress = (): RoadmapProgressData => {
   if (typeof window === 'undefined') return emptyProgress();
   try {
-    return parseProgress(window.localStorage.getItem(ROADMAP_STORAGE_KEY));
+    return parseProgress(window.localStorage.getItem(getRoadmapStorageKey()));
   } catch (error) {
     console.error('Error reading roadmap progress:', error);
     return emptyProgress();
@@ -60,7 +61,7 @@ const readProgress = (): RoadmapProgressData => {
 const writeProgress = (data: RoadmapProgressData): void => {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(data));
+    window.localStorage.setItem(getRoadmapStorageKey(), JSON.stringify(data));
   } catch (error) {
     console.error('Error saving roadmap progress:', error);
   }
@@ -100,6 +101,14 @@ export const isPassingScore = (correct: number, total: number): boolean =>
 export const useRoadmapProgress = () => {
   const [data, setData] = useState<RoadmapProgressData>(() => readProgress());
   const dataRef = useRef<RoadmapProgressData>(data);
+
+  useEffect(() => {
+    return subscribeSession(() => {
+      const next = readProgress();
+      dataRef.current = next;
+      setData(next);
+    });
+  }, []);
 
   // La escritura es síncrona: el paso 8 navega fuera de la página justo al
   // completarse, así que un efecto de persistencia podría no alcanzar a correr.

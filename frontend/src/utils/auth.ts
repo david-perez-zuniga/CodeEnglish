@@ -16,6 +16,23 @@ export interface AuthSession {
 
 export const AUTH_STORAGE_KEY = 'codeenglish_auth';
 
+type SessionListener = () => void;
+
+const sessionListeners = new Set<SessionListener>();
+
+const notifySessionChange = (): void => {
+  for (const listener of sessionListeners) {
+    listener();
+  }
+};
+
+export const subscribeSession = (listener: SessionListener): (() => void) => {
+  sessionListeners.add(listener);
+  return () => {
+    sessionListeners.delete(listener);
+  };
+};
+
 // Lee el payload del token (no verifica la firma: eso lo hace el backend;
 // acá sólo sirve para saber si la sesión ya expiró).
 const decodeTokenPayload = (token: string): { exp?: number } | null => {
@@ -53,12 +70,39 @@ export const getSession = (): AuthSession | null => {
 
 export const saveSession = (session: AuthSession): void => {
   window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+  notifySessionChange();
 };
 
 export const clearSession = (): void => {
   window.localStorage.removeItem(AUTH_STORAGE_KEY);
+  notifySessionChange();
 };
 
 export const isAuthenticated = (): boolean => getSession() !== null;
 
 export const getCurrentUser = (): AuthUser | null => getSession()?.user ?? null;
+
+export const getUserScope = (): string => {
+  const username = getSession()?.user.username.trim().toLowerCase();
+  return username ? username : 'guest';
+};
+
+export const authorizedFetch = async (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> => {
+  const session = getSession();
+  const headers = new Headers(init?.headers);
+  if (session?.access_token) {
+    headers.set('Authorization', `Bearer ${session.access_token}`);
+  }
+
+  const response = await fetch(input, { ...init, headers });
+
+  if (response.status === 401) {
+    clearSession();
+    window.location.assign('/login');
+  }
+
+  return response;
+};

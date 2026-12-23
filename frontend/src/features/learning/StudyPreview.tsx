@@ -16,6 +16,7 @@ import {
 import { useSpeech } from '../../hooks/useSpeech';
 import type { LearningModuleName, LearningWord } from '../../types/learning';
 import { API } from '../../utils/api';
+import { authorizedFetch } from '../../utils/auth';
 import { SESSION_SIZE } from './roadmapConfig';
 import {
   AudioButton,
@@ -57,7 +58,7 @@ export const StudyPreview = ({
 
   const loadSession = useCallback(async () => {
     try {
-      const response = await fetch(API.learning.session(module, SESSION_SIZE, verbType));
+      const response = await authorizedFetch(API.learning.session(module, SESSION_SIZE, verbType));
       if (!response.ok) {
         throw new Error(`Session request failed with status ${response.status}`);
       }

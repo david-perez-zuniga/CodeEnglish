@@ -25,6 +25,7 @@ import {
 } from '../../components/StudyShared';
 import type { LearningModuleName, ModuleProgress } from '../../types/learning';
 import { API } from '../../utils/api';
+import { authorizedFetch } from '../../utils/auth';
 import {
   CardAction,
   ComingSoonBadge,
@@ -118,7 +119,7 @@ const ModuleProgressSummary = ({ module }: { module: LearningModuleName }) => {
     let cancelled = false;
     const run = async () => {
       try {
-        const response = await fetch(API.learning.progress(module));
+        const response = await authorizedFetch(API.learning.progress(module));
         if (!response.ok) {
           throw new Error(`Progress request failed with status ${response.status}`);
         }

@@ -1,9 +1,11 @@
+import { getUserScope } from '../../utils/auth';
+import { BOSS_FIGHT_MODULES } from './constants';
 import type { BossFightModule } from './types';
 
 const HIGH_SCORE_PREFIX = 'bossFight:highScore:';
 
 export const highScoreKey = (module: BossFightModule): string =>
-  `${HIGH_SCORE_PREFIX}${module}`;
+  `${HIGH_SCORE_PREFIX}${module}:${getUserScope()}`;
 
 export const getHighScore = (module: BossFightModule): number => {
   if (typeof window === 'undefined') return 0;
@@ -27,3 +29,13 @@ export const saveHighScore = (module: BossFightModule, score: number): void => {
     // Storage may be unavailable (private mode, quota, etc.). Ignore safely.
   }
 };
+
+export interface BossFightHighScoreRecord {
+  module: BossFightModule;
+  highScore: number;
+}
+
+export const getUserHighScores = (): BossFightHighScoreRecord[] =>
+  BOSS_FIGHT_MODULES.map((module) => ({ module, highScore: getHighScore(module) })).filter(
+    (record) => record.highScore > 0,
+  );
