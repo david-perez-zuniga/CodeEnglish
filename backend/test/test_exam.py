@@ -286,3 +286,68 @@ def test_exam_endpoint_returns_exam(auth_client):
     assert payload["total"] == 50
     assert payload["pass_score"] == 40
     assert len(payload["questions"]) == 50
+
+
+# Palabras repetidas en el libro (misma etiqueta en dos páginas) no se repiten en el examen
+async def test_exam_does_not_repeat_duplicate_word_labels(monkeypatch):
+    async with TestingSessionLocal() as session:
+        session.sync_session.expire_on_commit = False
+        user_id = await _create_user(session, username="examdupuser")
+        page = Page(page_number=56, module_type="countries", subtitle="Countries & Nationalities")
+        session.add(page)
+        await session.commit()
+        session.sync_session.expire_on_commit = False
+        for index, label in enumerate(
+            ["Brazil", "Brazil", "Canada", "Chile", "China", "Colombia", "Cuba"]
+        ):
+            session.add(
+                Country(
+                    pages_id=page.id,
+                    page_number=56,
+                    country=label,
+                    adjective=f"Adj{index}",
+                    person=f"Person{index}",
+                )
+            )
+        await session.commit()
+        monkeypatch.setattr(exam.random, "shuffle", lambda _seq: None)
+
+        result = await exam.build_exam(session, user_id)
+
+    prompts = [q["prompt"] for q in result["questions"] if q["module"] == "countries"]
+    assert len(prompts) == 6
+    assert len(set(prompts)) == 6
+
+
+# Verbos duplicados (Burn / Sit en dos páginas) tampoco se repiten
+async def test_exam_does_not_repeat_duplicate_verbs(monkeypatch):
+    async with TestingSessionLocal() as session:
+        session.sync_session.expire_on_commit = False
+        user_id = await _create_user(session, username="examdupverbs")
+        page = Page(page_number=38, module_type="verbs", subtitle="Irregular Verbs")
+        session.add(page)
+        await session.commit()
+        session.sync_session.expire_on_commit = False
+        session.add_all(
+            [
+                Verb(
+                    pages_id=page.id,
+                    page_number=38,
+                    base_form=base,
+                    meaning=f"m-{base}",
+                    present="",
+                    simple_past="x",
+                    present_part="xing",
+                    past_part="x",
+                )
+                for base in ["Burn", "Burn", "Sit", "Sit", "Go", "Be"]
+            ]
+        )
+        await session.commit()
+        monkeypatch.setattr(exam.random, "shuffle", lambda _seq: None)
+
+        result = await exam.build_exam(session, user_id)
+
+    prompts = [q["prompt"] for q in result["questions"] if q["module"] == "verbs"]
+    assert len(prompts) == len(set(prompts))
+    assert len(prompts) == 4

@@ -71,10 +71,20 @@ async def _pick_words(
     user_id: int,
     count: int,
     exclude_ids: set[int] | None = None,
+    exclude_labels: set[str] | None = None,
 ) -> list[Any]:
-    """Prefiere palabras estudiadas por el usuario y completa con el libro."""
+    """Prefiere palabras estudiadas por el usuario y completa con el libro.
+
+    No repite palabras ya usadas (por id) ni etiquetas repetidas del libro
+    (varios seeds comparten la misma palabra en páginas distintas).
+    """
     model = module.model
-    excluded = exclude_ids or set()
+    excluded_ids = set(exclude_ids or set())
+    excluded_labels = set(exclude_labels or set())
+
+    def label_of(word: Any) -> str:
+        return _normalize_label(str(getattr(word, module.word_field)))
+
     studied_stmt = (
         select(model)
         .join(UserWordProgress, learning._progress_join(model, user_id, module))
@@ -87,19 +97,33 @@ async def _pick_words(
     studied = [
         word
         for word in (await session.execute(studied_stmt)).scalars().all()
-        if word.id not in excluded
+        if word.id not in excluded_ids and label_of(word) not in excluded_labels
     ]
     random.shuffle(studied)
-    selected = studied[:count]
+    studied_ids = {word.id for word in studied}
 
-    if len(selected) < count:
-        chosen_ids = {word.id for word in selected} | excluded
-        all_words = (
-            await session.execute(select(model).order_by(model.page_number.asc(), model.id.asc()))
-        ).scalars().all()
-        rest = [word for word in all_words if word.id not in chosen_ids]
-        random.shuffle(rest)
-        selected += rest[: count - len(selected)]
+    all_words = (
+        await session.execute(select(model).order_by(model.page_number.asc(), model.id.asc()))
+    ).scalars().all()
+    rest = [
+        word
+        for word in all_words
+        if word.id not in excluded_ids
+        and word.id not in studied_ids
+        and label_of(word) not in excluded_labels
+    ]
+    random.shuffle(rest)
+
+    selected: list[Any] = []
+    taken_labels: set[str] = set()
+    for word in [*studied, *rest]:
+        if len(selected) == count:
+            break
+        label = label_of(word)
+        if label in taken_labels:
+            continue
+        taken_labels.add(label)
+        selected.append(word)
     return selected
 
 
@@ -176,6 +200,7 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
     block_questions: dict[int, list[dict[str, Any]]] = {1: [], 2: [], 3: []}
     verbs_module = learning.get_module("verbs")
     used_ids: dict[str, set[int]] = {}
+    used_labels: dict[str, set[str]] = {}
 
     for slot in BLUEPRINT:
         if slot.module == "verbs":
@@ -196,11 +221,32 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
                     )
                 ).scalars().all()
             )
-            studied_rows = [row for row in all_verbs if row[0].id in studied_ids]
-            other_rows = [row for row in all_verbs if row[0].id not in studied_ids]
+            used_verb_labels = used_labels.get("verbs", set())
+            studied_rows = [
+                row
+                for row in all_verbs
+                if row[0].id in studied_ids
+                and _normalize_label(row[0].base_form) not in used_verb_labels
+            ]
+            other_rows = [
+                row
+                for row in all_verbs
+                if row[0].id not in studied_ids
+                and _normalize_label(row[0].base_form) not in used_verb_labels
+            ]
             random.shuffle(studied_rows)
             random.shuffle(other_rows)
-            chosen = (studied_rows + other_rows)[: slot.count]
+            chosen: list[Any] = []
+            taken_verb_labels: set[str] = set(used_verb_labels)
+            for row in [*studied_rows, *other_rows]:
+                if len(chosen) == slot.count:
+                    break
+                label = _normalize_label(row[0].base_form)
+                if label in taken_verb_labels:
+                    continue
+                taken_verb_labels.add(label)
+                chosen.append(row)
+            used_labels.setdefault("verbs", set()).update(taken_verb_labels - used_verb_labels)
             for word, subtitle in chosen:
                 block_questions[slot.block].append(
                     await _conjugation_question(session, word, subtitle or "")
@@ -222,8 +268,12 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
                 user_id,
                 mcq_by_module[slot.module],
                 used_ids.get(slot.module),
+                used_labels.get(slot.module),
             )
             used_ids.setdefault(slot.module, set()).update(word.id for word in words)
+            used_labels.setdefault(slot.module, set()).update(
+                _normalize_label(str(getattr(word, module.word_field))) for word in words
+            )
             for word in words:
                 prompt = getattr(word, module.word_field)
                 correct = getattr(word, module.meaning_field)
@@ -234,9 +284,17 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
             continue
 
         words = await _pick_words(
-            session, module, user_id, slot.count, used_ids.get(slot.module)
+            session,
+            module,
+            user_id,
+            slot.count,
+            used_ids.get(slot.module),
+            used_labels.get(slot.module),
         )
         used_ids.setdefault(slot.module, set()).update(word.id for word in words)
+        used_labels.setdefault(slot.module, set()).update(
+            _normalize_label(str(getattr(word, module.word_field))) for word in words
+        )
         for word in words:
             if slot.kind == "writing":
                 prompt = getattr(word, module.word_field)

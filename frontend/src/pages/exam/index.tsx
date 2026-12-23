@@ -158,6 +158,58 @@ export const ExamPage = () => {
   const [exitOpen, setExitOpen] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
+  const pendingNavigationRef = useRef<string | null>(null);
+
+  const cancelExit = useCallback(() => {
+    pendingNavigationRef.current = null;
+    setExitOpen(false);
+  }, []);
+
+  const requestExit = useCallback((target?: string) => {
+    pendingNavigationRef.current = target ?? '/dashboard/practice';
+    setExitOpen(true);
+  }, []);
+
+  // Mientras el examen está en curso, bloquear navegación (sidebar, links,
+  // botón atrás y recarga) y pedir confirmación antes de perder el intento.
+  useEffect(() => {
+    if (phase !== 'exam') return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    const handleDocumentClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target as Element | null;
+      const anchor = target?.closest('a[href]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const url = new URL(anchor.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      event.preventDefault();
+      event.stopPropagation();
+      requestExit(`${url.pathname}${url.search}`);
+    };
+
+    const handlePopState = () => {
+      window.history.pushState(null, '', window.location.href);
+      requestExit();
+    };
+
+    document.addEventListener('click', handleDocumentClick, true);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('popstate', handlePopState);
+    window.history.pushState(null, '', window.location.href);
+
+    return () => {
+      document.removeEventListener('click', handleDocumentClick, true);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [phase, requestExit]);
 
   useEffect(() => {
     return () => {
@@ -168,11 +220,11 @@ export const ExamPage = () => {
   useEffect(() => {
     if (!exitOpen) return;
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') setExitOpen(false);
+      if (event.key === 'Escape') cancelExit();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [exitOpen]);
+  }, [exitOpen, cancelExit]);
 
   const startExam = useCallback(async () => {
     controllerRef.current?.abort();
@@ -272,8 +324,10 @@ export const ExamPage = () => {
   };
 
   const handleLeaveExam = () => {
+    const target = pendingNavigationRef.current ?? '/dashboard/practice';
+    pendingNavigationRef.current = null;
     setExitOpen(false);
-    navigate('/dashboard/practice');
+    navigate(target);
   };
 
   const currentSection =
@@ -312,7 +366,7 @@ export const ExamPage = () => {
               <GraduationCap size={20} />
               Final Exam
             </HeaderTitle>
-            <ExitExamButton type="button" onClick={() => setExitOpen(true)}>
+            <ExitExamButton type="button" onClick={() => requestExit()}>
               <LogOut size={16} />
               Exit exam
             </ExitExamButton>
@@ -622,7 +676,7 @@ export const ExamPage = () => {
       </MainContent>
 
       {exitOpen && (
-        <DialogOverlay role="presentation" onClick={() => setExitOpen(false)}>
+        <DialogOverlay role="presentation" onClick={cancelExit}>
           <DialogCard
             role="dialog"
             aria-modal="true"
@@ -640,7 +694,7 @@ export const ExamPage = () => {
               <SecondaryButton
                 type="button"
                 autoFocus
-                onClick={() => setExitOpen(false)}
+                onClick={cancelExit}
               >
                 Cancel
               </SecondaryButton>
