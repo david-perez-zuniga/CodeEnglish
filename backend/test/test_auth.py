@@ -113,3 +113,23 @@ def test_password_hash_and_token_signature():
     assert expires_in > 0
     assert auth.decode_access_token(token) is not None
     assert auth.decode_access_token(token[:-2] + "xx") is None
+
+
+# El username con espacios no debe saltarse el mínimo de 8 tras normalizar
+def test_register_padded_short_username_rejected(client):
+    response = client.post(
+        "/api/v1/auth/register",
+        json=_register_payload(username="  john  ", email="john@example.com"),
+    )
+    assert response.status_code == 422
+
+
+# El username y el email se guardan normalizados (sin espacios y en minúsculas)
+def test_register_normalizes_username_and_email(client):
+    response = client.post(
+        "/api/v1/auth/register",
+        json=_register_payload(username="  JaneDoe1  ", email="  JANE@EXAMPLE.COM "),
+    )
+    assert response.status_code == 201
+    assert response.json()["username"] == "janedoe1"
+    assert response.json()["email"] == "jane@example.com"

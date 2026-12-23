@@ -16,6 +16,7 @@ HASH_ALGORITHM = "pbkdf2_sha256"
 HASH_ITERATIONS = 260_000
 
 
+
 class UsernameAlreadyExistsError(Exception):
     pass
 
@@ -96,6 +97,11 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
         return None
 
 
+# Hash falso para gastar el mismo tiempo cuando el usuario no existe (evita
+# filtrar qué usuarios están registrados por el tiempo de respuesta).
+_DUMMY_HASH = hash_password("dummy-password-for-timing")
+
+
 async def register_user(
     session: AsyncSession,
     *,
@@ -141,6 +147,9 @@ async def authenticate(session: AsyncSession, username: str, password: str) -> U
             select(User).where(User.username == normalize_username(username))
         )
     ).scalars().first()
-    if user is None or not verify_password(password, user.password_hash):
+    if user is None:
+        verify_password(password, _DUMMY_HASH)
+        return None
+    if not verify_password(password, user.password_hash):
         return None
     return user
