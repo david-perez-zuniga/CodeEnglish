@@ -115,22 +115,35 @@ def _progress_join(model: type[Any], user_id: int, module: LearningModule) -> An
 
 
 async def get_progress(
-    session: AsyncSession, module: LearningModule, user_id: int
+    session: AsyncSession,
+    module: LearningModule,
+    user_id: int,
+    verb_type: str | None = None,
 ) -> dict[str, float | int]:
     model = module.model
-    total = (await session.execute(select(func.count(model.id)))).scalar_one()
 
+    total_stmt = select(func.count(model.id))
+    counts_stmt = select(UserWordProgress.mastery_level, func.count(UserWordProgress.id)).where(
+        UserWordProgress.user_id == user_id,
+        UserWordProgress.module == module.name,
+    )
+    if verb_type is not None:
+        subtitle = VERB_TYPE_SUBTITLES[verb_type]
+        total_stmt = total_stmt.join(Page, Page.id == model.pages_id).where(
+            Page.subtitle == subtitle
+        )
+        word_ids = (
+            select(model.id)
+            .join(Page, Page.id == model.pages_id)
+            .where(Page.subtitle == subtitle)
+        )
+        counts_stmt = counts_stmt.where(UserWordProgress.word_id.in_(word_ids))
+
+    total = (await session.execute(total_stmt)).scalar_one()
     counts = {
         level: count
         for level, count in (
-            await session.execute(
-                select(UserWordProgress.mastery_level, func.count(UserWordProgress.id))
-                .where(
-                    UserWordProgress.user_id == user_id,
-                    UserWordProgress.module == module.name,
-                )
-                .group_by(UserWordProgress.mastery_level)
-            )
+            await session.execute(counts_stmt.group_by(UserWordProgress.mastery_level))
         ).all()
     }
 
@@ -163,8 +176,13 @@ async def build_session(
     user_id: int,
     limit: int = 15,
     verb_type: str | None = None,
+    pool: str | None = None,
 ) -> list[tuple[Any, Any | None]]:
-    """Cola dinámica por usuario: repaso prioritario, luego nuevas y por último dominadas."""
+    """Cola dinámica por usuario: repaso prioritario, luego nuevas y por último dominadas.
+
+    Con pool="studied" (juegos) devuelve primero las palabras ya practicadas por
+    el usuario y completa con las primeras palabras del libro si faltan.
+    """
     model = module.model
     batch: list[tuple[Any, Any | None]] = []
 
@@ -174,6 +192,39 @@ async def build_session(
                 Page.subtitle == VERB_TYPE_SUBTITLES[verb_type]
             )
         return stmt
+
+    if pool == "studied":
+        studied_stmt = (
+            scoped(
+                select(model, UserWordProgress)
+                .join(UserWordProgress, _progress_join(model, user_id, module))
+                .where(
+                    UserWordProgress.user_id == user_id,
+                    UserWordProgress.module == module.name,
+                    UserWordProgress.attempts > 0,
+                )
+            )
+            .order_by(model.page_number.asc(), model.id.asc())
+            .limit(limit)
+        )
+        batch.extend((await session.execute(studied_stmt)).all())
+
+        remaining = limit - len(batch)
+        if remaining > 0:
+            selected_ids = [word.id for word, _ in batch]
+            fill_stmt = (
+                scoped(
+                    select(model, UserWordProgress)
+                    .outerjoin(UserWordProgress, _progress_join(model, user_id, module))
+                    .where(UserWordProgress.id.is_(None))
+                )
+                .order_by(model.page_number.asc(), model.id.asc())
+                .limit(remaining)
+            )
+            if selected_ids:
+                fill_stmt = fill_stmt.where(model.id.notin_(selected_ids))
+            batch.extend((await session.execute(fill_stmt)).all())
+        return batch
 
     review_limit = min(REVIEW_PRIORITY_LIMIT, limit)
     if review_limit > 0:

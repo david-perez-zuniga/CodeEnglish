@@ -728,3 +728,107 @@ def test_session_verb_type_validation_all_modules(auth_client):
         response = auth_client.get(f"/api/v1/{module}/session?verb_type=irregular")
         assert response.status_code == 400
         assert response.json()["detail"] == "El filtro verb_type solo aplica al módulo verbs"
+
+
+# Progreso filtrado por tipo de verbo (regular / irregular)
+async def test_progress_filters_verbs_by_type():
+    from app.models.md_Pages import Page
+    from app.models.md_Verbs import Verb
+
+    async with TestingSessionLocal() as session:
+        session.sync_session.expire_on_commit = False
+        user_id = await create_user(session)
+        reg_page = Page(page_number=32, module_type="verbs", subtitle="Regular Verbs")
+        irr_page = Page(page_number=36, module_type="verbs", subtitle="Irregular Verbs")
+        session.add_all([reg_page, irr_page])
+        await session.commit()
+
+        async def add(base, page):
+            verb = Verb(
+                pages_id=page.id,
+                page_number=page.page_number,
+                base_form=base,
+                meaning=f"{base} meaning",
+                present="",
+                simple_past="x",
+                present_part="",
+                past_part="x",
+            )
+            session.add(verb)
+            await session.commit()
+            await session.refresh(verb)
+            return verb.id
+
+        await add("Work", reg_page)
+        await add("Play", reg_page)
+        irregular_id = await add("Be", irr_page)
+        await add("Go", irr_page)
+
+        module = learning.get_module("verbs")
+        await learning.register_answer(session, module, irregular_id, "writing", True, user_id=user_id)
+
+        all_progress = await learning.get_progress(session, module, user_id)
+        regular = await learning.get_progress(session, module, user_id, verb_type="regular")
+        irregular = await learning.get_progress(session, module, user_id, verb_type="irregular")
+
+    assert all_progress["total_words"] == 4
+    assert regular["total_words"] == 2
+    assert regular["new_count"] == 2
+    assert regular["learning_count"] == 0
+    assert irregular["total_words"] == 2
+    assert irregular["new_count"] == 1
+    assert irregular["learning_count"] == 1
+
+
+# HTTP: verb_type también filtra /progress
+def test_progress_verb_type_validation(auth_client):
+    assert auth_client.get("/api/v1/verbs/progress?verb_type=irregular").status_code == 200
+    response = auth_client.get("/api/v1/vocabulary/progress?verb_type=irregular")
+    assert response.status_code == 400
+    assert auth_client.get("/api/v1/verbs/progress?verb_type=foo").status_code == 422
+
+
+# pool=studied: primero las palabras practicadas, luego las primeras del libro
+async def test_session_pool_studied():
+    async with TestingSessionLocal() as session:
+        user_id = await create_user(session)
+        module = learning.get_module("vocabulary")
+        words = [
+            await create_word(session, f"w{index}", index // 2 + 1)
+            for index in range(8)
+        ]
+        # Estudia w3 y w6 (índices 3 y 6)
+        await learning.register_answer(session, module, words[3], "flashcard", True, user_id=user_id)
+        await learning.register_answer(session, module, words[6], "flashcard", True, user_id=user_id)
+
+        studied = await learning.build_session(session, module, user_id=user_id, limit=5, pool="studied")
+        studied_names = [word.word for word, _ in studied]
+
+        new_user = await create_user(session, "newuser1", "newuser1@example.com")
+        fresh = await learning.build_session(session, module, user_id=new_user, limit=5, pool="studied")
+        fresh_names = [word.word for word, _ in fresh]
+
+    assert studied_names == ["w3", "w6", "w0", "w1", "w2"]
+    assert fresh_names == ["w0", "w1", "w2", "w3", "w4"]
+
+
+# HTTP: session acepta pool=studied y rechaza valores inválidos
+def test_session_pool_validation(auth_client):
+    created = auth_client.post(
+        "/api/rt_vocabularies/create_vocabulary",
+        json={"pages_id": 1, "page_number": 1, "word": "Car", "meaning": "Carro"},
+    )
+    assert created.status_code == 201
+
+    response = auth_client.get("/api/v1/vocabulary/session?limit=5&pool=studied")
+    assert response.status_code == 200
+    assert [item["word"] for item in response.json()] == ["Car"]
+
+    auth_client.patch(
+        f"/api/v1/vocabulary/words/{response.json()[0]['id']}/answer",
+        json={"mode": "flashcard", "is_correct": True},
+    )
+    again = auth_client.get("/api/v1/vocabulary/session?limit=5&pool=studied")
+    assert [item["word"] for item in again.json()] == ["Car"]
+
+    assert auth_client.get("/api/v1/vocabulary/session?pool=foo").status_code == 422

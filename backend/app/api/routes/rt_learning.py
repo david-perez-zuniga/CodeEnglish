@@ -26,12 +26,15 @@ def _resolve_module(name: str) -> learning.LearningModule:
 @router.get("/api/v1/{module}/progress", response_model=ModuleProgress)
 async def get_module_progress(
     module: str,
+    verb_type: Literal["regular", "irregular"] | None = Query(default=None),
     user: User = Depends(get_current_user),
     conex: AsyncSession = Depends(get_db),
 ):
     learning_module = _resolve_module(module)
+    if verb_type is not None and module != "verbs":
+        raise HTTPException(status_code=400, detail="El filtro verb_type solo aplica al módulo verbs")
     try:
-        return await learning.get_progress(conex, learning_module, user.id)
+        return await learning.get_progress(conex, learning_module, user.id, verb_type=verb_type)
     except Exception:
         logger.exception("Error al calcular el progreso de %s", module)
         raise HTTPException(status_code=500, detail="Problemas en la petición") from None
@@ -43,6 +46,7 @@ async def get_module_session(
     module: str,
     limit: int = Query(default=15, ge=1, le=50),
     verb_type: Literal["regular", "irregular"] | None = Query(default=None),
+    pool: Literal["studied"] | None = Query(default=None),
     user: User = Depends(get_current_user),
     conex: AsyncSession = Depends(get_db),
 ):
@@ -56,6 +60,7 @@ async def get_module_session(
             user_id=user.id,
             limit=limit,
             verb_type=verb_type,
+            pool=pool,
         )
         return [learning.serialize_word(learning_module, word, progress) for word, progress in batch]
     except Exception:
