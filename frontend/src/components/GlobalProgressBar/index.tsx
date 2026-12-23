@@ -65,7 +65,10 @@ export const GlobalProgressBar = ({
   learningPercentage,
   masteredPercentage,
 }: GlobalProgressBarProps) => {
-  const inProgressPercentage = Math.min(100, learningPercentage + masteredPercentage);
+  const totalPercentage = Math.min(100, learningPercentage + masteredPercentage);
+  // Practicadas = en progreso + dominadas: se mueve desde el primer acierto
+  // (flashcards deja la palabra en nivel 1 / "in progress").
+  const practicedCount = masteredCount + learningCount;
 
   return (
     <Wrapper>
@@ -74,15 +77,17 @@ export const GlobalProgressBar = ({
         aria-label="Module progress"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={Math.round(masteredPercentage)}
+        aria-valuenow={Math.round(totalPercentage)}
       >
-        <LearningFill $percentage={inProgressPercentage} />
+        <LearningFill $percentage={totalPercentage} />
         <MasteredFill $percentage={masteredPercentage} />
       </Track>
       <Label>
-        {masteredCount} / {totalWords} words mastered
+        {practicedCount} / {totalWords} words practiced
       </Label>
-      {learningCount > 0 && <SubLabel>{learningCount} in progress</SubLabel>}
+      <SubLabel>
+        {masteredCount} mastered · {learningCount} in progress
+      </SubLabel>
     </Wrapper>
   );
 };
