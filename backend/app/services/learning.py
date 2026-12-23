@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.md_Countries import Country
@@ -10,6 +10,7 @@ from app.models.md_Idioms import Idiom
 from app.models.md_Pages import Page
 from app.models.md_Sayings import Saying
 from app.models.md_Synonyms import Synonym
+from app.models.md_UserWordProgress import UserWordProgress
 from app.models.md_Verbs import Verb
 from app.models.md_Vocabulary import Vocabulary
 
@@ -29,8 +30,7 @@ class LearningModule:
 
     word_field: campo con el término en inglés (prompt del modo inglés).
     meaning_field: campo con la traducción al español.
-    extra_fields: campos adicionales que viajan en la respuesta (se muestran o
-    quedan disponibles para la UI sin cambiar el contrato base).
+    extra_fields: campos adicionales que viajan en la respuesta.
     """
     name: str
     model: type[Any]
@@ -54,6 +54,12 @@ MODULES: dict[str, LearningModule] = {
     "countries": LearningModule("countries", Country, "country", "adjective", ("person",)),
 }
 
+# Subtítulo de página para cada tipo de verbo (los seeds usan esos nombres)
+VERB_TYPE_SUBTITLES: dict[str, str] = {
+    "regular": "Regular Verbs",
+    "irregular": "Irregular Verbs",
+}
+
 
 class ModuleNotRegisteredError(Exception):
     def __init__(self, name: str) -> None:
@@ -68,16 +74,16 @@ def get_module(name: str) -> LearningModule:
     return module
 
 
-def serialize_word(module: LearningModule, word: Any) -> dict[str, Any]:
+def serialize_word(module: LearningModule, word: Any, progress: Any | None) -> dict[str, Any]:
     return {
         "id": word.id,
         "word": getattr(word, module.word_field),
         "meaning": getattr(word, module.meaning_field),
         "extra": {field: getattr(word, field) or "" for field in module.extra_fields},
         "page_number": word.page_number,
-        "mastery_level": word.mastery_level,
-        "attempts": word.attempts,
-        "last_reviewed_at": word.last_reviewed_at,
+        "mastery_level": progress.mastery_level if progress else NEW,
+        "attempts": progress.attempts if progress else 0,
+        "last_reviewed_at": progress.last_reviewed_at if progress else None,
     }
 
 
@@ -100,7 +106,17 @@ def next_mastery_level(current: int, mode: str, is_correct: bool) -> int:
     return current
 
 
-async def get_progress(session: AsyncSession, module: LearningModule) -> dict[str, float | int]:
+def _progress_join(model: type[Any], user_id: int, module: LearningModule) -> Any:
+    return and_(
+        UserWordProgress.word_id == model.id,
+        UserWordProgress.user_id == user_id,
+        UserWordProgress.module == module.name,
+    )
+
+
+async def get_progress(
+    session: AsyncSession, module: LearningModule, user_id: int
+) -> dict[str, float | int]:
     model = module.model
     total = (await session.execute(select(func.count(model.id)))).scalar_one()
 
@@ -108,7 +124,12 @@ async def get_progress(session: AsyncSession, module: LearningModule) -> dict[st
         level: count
         for level, count in (
             await session.execute(
-                select(model.mastery_level, func.count(model.id)).group_by(model.mastery_level)
+                select(UserWordProgress.mastery_level, func.count(UserWordProgress.id))
+                .where(
+                    UserWordProgress.user_id == user_id,
+                    UserWordProgress.module == module.name,
+                )
+                .group_by(UserWordProgress.mastery_level)
             )
         ).all()
     }
@@ -116,6 +137,9 @@ async def get_progress(session: AsyncSession, module: LearningModule) -> dict[st
     new_count = counts.get(NEW, 0)
     learning_count = counts.get(LEARNING_FLASHCARD, 0) + counts.get(LEARNING_WRITING, 0)
     mastered_count = counts.get(MASTERED, 0)
+    # Las palabras sin fila de progreso cuentan como nuevas
+    tracked = new_count + learning_count + mastered_count
+    new_count += max(0, total - tracked)
 
     def percentage(part: int) -> float:
         if not total:
@@ -132,64 +156,106 @@ async def get_progress(session: AsyncSession, module: LearningModule) -> dict[st
     }
 
 
-# Subtítulo de página para cada tipo de verbo (los seeds usan esos nombres)
-VERB_TYPE_SUBTITLES: dict[str, str] = {
-    "regular": "Regular Verbs",
-    "irregular": "Irregular Verbs",
-}
-
-
 async def build_session(
     session: AsyncSession,
     module: LearningModule,
+    *,
+    user_id: int,
     limit: int = 15,
     verb_type: str | None = None,
-) -> list[Any]:
-    """Cola dinámica: repaso prioritario, luego nuevas en orden del libro y por último repaso total.
-
-    verb_type ('regular' | 'irregular') restringe la cola a las páginas de verbos
-    de ese tipo (sólo aplica al módulo 'verbs').
-    """
+) -> list[tuple[Any, Any | None]]:
+    """Cola dinámica por usuario: repaso prioritario, luego nuevas y por último dominadas."""
     model = module.model
-    batch: list[Any] = []
+    batch: list[tuple[Any, Any | None]] = []
 
     def scoped(stmt: Any) -> Any:
-        if verb_type is None:
-            return stmt
-        subtitle = VERB_TYPE_SUBTITLES[verb_type]
-        return stmt.join(Page, Page.id == model.pages_id).where(Page.subtitle == subtitle)
+        if verb_type is not None:
+            stmt = stmt.join(Page, Page.id == model.pages_id).where(
+                Page.subtitle == VERB_TYPE_SUBTITLES[verb_type]
+            )
+        return stmt
 
     review_limit = min(REVIEW_PRIORITY_LIMIT, limit)
     if review_limit > 0:
-        review_stmt = scoped(
-            select(model)
-            .where(model.mastery_level.in_([LEARNING_FLASHCARD, LEARNING_WRITING]))
-            .order_by(model.last_reviewed_at.asc().nullsfirst(), model.id.asc())
+        review_stmt = (
+            scoped(
+                select(model, UserWordProgress)
+                .join(UserWordProgress, _progress_join(model, user_id, module))
+                .where(
+                    UserWordProgress.user_id == user_id,
+                    UserWordProgress.module == module.name,
+                    UserWordProgress.mastery_level.in_([LEARNING_FLASHCARD, LEARNING_WRITING]),
+                )
+            )
+            .order_by(UserWordProgress.last_reviewed_at.asc().nullsfirst(), model.id.asc())
             .limit(review_limit)
         )
-        batch.extend((await session.execute(review_stmt)).scalars().all())
+        batch.extend((await session.execute(review_stmt)).all())
 
     new_slots = limit - len(batch)
     if new_slots > 0:
-        new_stmt = scoped(
-            select(model)
-            .where(model.mastery_level == NEW)
+        new_stmt = (
+            scoped(
+                select(model, UserWordProgress)
+                .outerjoin(UserWordProgress, _progress_join(model, user_id, module))
+                .where(
+                    or_(
+                        UserWordProgress.id.is_(None),
+                        and_(
+                            UserWordProgress.user_id == user_id,
+                            UserWordProgress.module == module.name,
+                            UserWordProgress.mastery_level == NEW,
+                        ),
+                    )
+                )
+            )
             .order_by(model.page_number.asc(), model.id.asc())
             .limit(new_slots)
         )
-        batch.extend((await session.execute(new_stmt)).scalars().all())
+        batch.extend((await session.execute(new_stmt)).all())
 
     fill_slots = limit - len(batch)
     if fill_slots > 0:
-        fill_stmt = scoped(
-            select(model)
-            .where(model.mastery_level == MASTERED)
-            .order_by(model.last_reviewed_at.asc().nullsfirst(), model.id.asc())
+        fill_stmt = (
+            scoped(
+                select(model, UserWordProgress)
+                .join(UserWordProgress, _progress_join(model, user_id, module))
+                .where(
+                    UserWordProgress.user_id == user_id,
+                    UserWordProgress.module == module.name,
+                    UserWordProgress.mastery_level == MASTERED,
+                )
+            )
+            .order_by(UserWordProgress.last_reviewed_at.asc().nullsfirst(), model.id.asc())
             .limit(fill_slots)
         )
-        batch.extend((await session.execute(fill_stmt)).scalars().all())
+        batch.extend((await session.execute(fill_stmt)).all())
 
     return batch
+
+
+async def get_or_create_progress(
+    session: AsyncSession, user_id: int, module: LearningModule, word_id: int
+) -> UserWordProgress:
+    progress = (
+        await session.execute(
+            select(UserWordProgress).where(
+                UserWordProgress.user_id == user_id,
+                UserWordProgress.module == module.name,
+                UserWordProgress.word_id == word_id,
+            )
+        )
+    ).scalars().first()
+    if progress is None:
+        progress = UserWordProgress(
+            user_id=user_id,
+            module=module.name,
+            word_id=word_id,
+            mastery_level=NEW,
+            attempts=0,
+        )
+        session.add(progress)
+    return progress
 
 
 async def register_answer(
@@ -198,15 +264,19 @@ async def register_answer(
     word_id: int,
     mode: str,
     is_correct: bool,
-) -> Any | None:
+    *,
+    user_id: int,
+) -> tuple[Any, Any] | None:
     model = module.model
     word = (await session.execute(select(model).where(model.id == word_id))).scalars().first()
     if word is None:
         return None
 
-    word.attempts = (word.attempts or 0) + 1
-    word.last_reviewed_at = datetime.now(UTC)
-    word.mastery_level = next_mastery_level(word.mastery_level, mode, is_correct)
+    progress = await get_or_create_progress(session, user_id, module, word_id)
+    progress.attempts = (progress.attempts or 0) + 1
+    progress.last_reviewed_at = datetime.now(UTC)
+    progress.mastery_level = next_mastery_level(progress.mastery_level, mode, is_correct)
     await session.commit()
     await session.refresh(word)
-    return word
+    await session.refresh(progress)
+    return word, progress

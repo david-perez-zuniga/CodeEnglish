@@ -50,3 +50,29 @@ def client():
 
     with TestClient(app) as test_client:
         yield test_client
+
+
+# Cliente con sesión iniciada (header Authorization con token válido)
+@pytest.fixture
+def auth_client(client):
+    created = client.post(
+        "/api/v1/auth/register",
+        json={
+            "name": "Tester",
+            "lastname": "User",
+            "birth_date": "2000-01-01",
+            "email": "tester01@example.com",
+            "username": "tester01",
+            "password": "password123",
+            "confirm_password": "password123",
+        },
+    )
+    assert created.status_code == 201, created.text
+
+    login = client.post(
+        "/api/v1/auth/login", json={"username": "tester01", "password": "password123"}
+    )
+    assert login.status_code == 200, login.text
+    token = login.json()["access_token"]
+    client.headers.update({"Authorization": f"Bearer {token}"})
+    return client

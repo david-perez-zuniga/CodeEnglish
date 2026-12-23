@@ -153,3 +153,24 @@ async def authenticate(session: AsyncSession, username: str, password: str) -> U
     if not verify_password(password, user.password_hash):
         return None
     return user
+
+
+async def update_username(session: AsyncSession, user: User, username: str) -> User:
+    normalized = normalize_username(username)
+    if normalized != user.username:
+        existing = (
+            await session.execute(select(User).where(User.username == normalized))
+        ).scalars().first()
+        if existing is not None and existing.id != user.id:
+            raise UsernameAlreadyExistsError(normalized)
+        user.username = normalized
+        await session.commit()
+        await session.refresh(user)
+    return user
+
+
+async def update_password(session: AsyncSession, user: User, new_password: str) -> User:
+    user.password_hash = hash_password(new_password)
+    await session.commit()
+    await session.refresh(user)
+    return user

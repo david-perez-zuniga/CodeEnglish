@@ -14,6 +14,7 @@ from app.api.routes.rt_countries import router as router_Country
 from app.api.routes.rt_idioms import router as router_Idiom
 from app.api.routes.rt_learning import router as router_Learning
 from app.api.routes.rt_pages import router as router_Page
+from app.api.routes.rt_profile import router as router_Profile
 from app.api.routes.rt_sayings import router as router_Saying
 from app.api.routes.rt_synonyms import router as router_Synonym
 from app.api.routes.rt_verbs import router as router_Verb
@@ -73,6 +74,7 @@ app.include_router(router_Idiom, prefix="/api/rt_idioms", tags=["idioms"])
 app.include_router(router_Country, prefix="/api/rt_countries", tags=["countries"])
 app.include_router(router_Learning, tags=["learning"])
 app.include_router(router_Auth, tags=["auth"])
+app.include_router(router_Profile, tags=["profile"])
 
 
 @app.exception_handler(Exception)

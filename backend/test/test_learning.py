@@ -1,29 +1,60 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from conftest import TestingSessionLocal
+from sqlalchemy import select
 
 from app.main import app
+from app.models.md_Users import User
+from app.models.md_UserWordProgress import UserWordProgress
 from app.models.md_Vocabulary import Vocabulary
 from app.services import learning
 
 BASE_TIME = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 
 
-async def create_word(session, word, page_number, mastery_level=0, reviewed_at=None, attempts=0):
+async def create_user(session, username="tester01", email=None):
+    user = User(
+        name="Tester",
+        lastname="User",
+        birth_date=date(2000, 1, 1),
+        email=email or f"{username}@example.com",
+        username=username,
+        password_hash="pbkdf2_sha256$1$c2FsdA==$aGFzaA==",
+    )
+    session.add(user)
+    await session.commit()
+    await session.refresh(user)
+    return user.id
+
+
+async def create_word(
+    session, word, page_number, mastery_level=0, reviewed_at=None, attempts=0, user_id=None
+):
     vocabulary = Vocabulary(
         pages_id=page_number,
         page_number=page_number,
         word=word,
         meaning=f"{word} meaning",
-        mastery_level=mastery_level,
-        last_reviewed_at=reviewed_at,
-        attempts=attempts,
     )
     session.add(vocabulary)
     await session.commit()
     await session.refresh(vocabulary)
-    return vocabulary.id
+    vocabulary_id = vocabulary.id
+
+    if user_id is not None:
+        session.add(
+            UserWordProgress(
+                user_id=user_id,
+                module="vocabulary",
+                word_id=vocabulary_id,
+                mastery_level=mastery_level,
+                attempts=attempts,
+                last_reviewed_at=reviewed_at,
+            )
+        )
+        await session.commit()
+    return vocabulary_id
 
 
 # Transiciones de dominio según la regla de mastery_level
@@ -51,16 +82,17 @@ def test_next_mastery_level_transitions(current, mode, is_correct, expected):
     assert learning.next_mastery_level(current, mode, is_correct) == expected
 
 
-# Progreso global: conteos y porcentajes
+# Progreso global del usuario: conteos y porcentajes
 async def test_progress_counts_and_percentages():
     async with TestingSessionLocal() as session:
-        await create_word(session, "new-1", 1)
+        user_id = await create_user(session)
+        await create_word(session, "new-1", 1, user_id=user_id)
         await create_word(session, "new-2", 1)
-        await create_word(session, "learning-1", 2, mastery_level=1)
-        await create_word(session, "learning-2", 2, mastery_level=2)
-        await create_word(session, "mastered-1", 3, mastery_level=3)
+        await create_word(session, "learning-1", 2, mastery_level=1, user_id=user_id)
+        await create_word(session, "learning-2", 2, mastery_level=2, user_id=user_id)
+        await create_word(session, "mastered-1", 3, mastery_level=3, user_id=user_id)
 
-        progress = await learning.get_progress(session, learning.get_module("vocabulary"))
+        progress = await learning.get_progress(session, learning.get_module("vocabulary"), user_id)
 
     assert progress == {
         "total_words": 5,
@@ -72,10 +104,33 @@ async def test_progress_counts_and_percentages():
     }
 
 
-# Progreso global sin palabras: todo en cero
+# Un usuario nuevo arranca sin progreso aunque otro ya haya practicado
+async def test_new_user_starts_with_no_progress():
+    async with TestingSessionLocal() as session:
+        first_user = await create_user(session, "firstuser")
+        second_user = await create_user(session, "seconduser", "second@example.com")
+        await create_word(session, "word-1", 1, mastery_level=3, user_id=first_user)
+        await create_word(session, "word-2", 1, mastery_level=2, user_id=first_user)
+
+        progress = await learning.get_progress(
+            session, learning.get_module("vocabulary"), second_user
+        )
+        session_empty = await learning.build_session(
+            session, learning.get_module("vocabulary"), user_id=second_user, limit=10
+        )
+
+    assert progress["new_count"] == 2
+    assert progress["learning_count"] == 0
+    assert progress["mastered_count"] == 0
+    assert progress["learning_percentage"] == 0.0
+    assert all(level is None or level.mastery_level == 0 for _, level in session_empty)
+
+
+# Progreso vacío del módulo: todo en cero
 async def test_progress_empty_module():
     async with TestingSessionLocal() as session:
-        progress = await learning.get_progress(session, learning.get_module("vocabulary"))
+        user_id = await create_user(session)
+        progress = await learning.get_progress(session, learning.get_module("vocabulary"), user_id)
 
     assert progress["total_words"] == 0
     assert progress["mastered_percentage"] == 0.0
@@ -85,15 +140,19 @@ async def test_progress_empty_module():
 # Cola dinámica: 5 de repaso más antiguas, luego nuevas en orden del libro, luego dominadas
 async def test_build_session_queue_order():
     async with TestingSessionLocal() as session:
+        user_id = await create_user(session)
+        module = learning.get_module("vocabulary")
+
         review_ids = []
         for index in range(6):
             review_ids.append(
                 await create_word(
                     session,
                     f"review-{index}",
-                    page_number=50,
+                    50,
                     mastery_level=1 if index % 2 == 0 else 2,
                     reviewed_at=BASE_TIME + timedelta(hours=index),
+                    user_id=user_id,
                 )
             )
 
@@ -104,32 +163,33 @@ async def test_build_session_queue_order():
         ]
 
         mastered_ids = [
-            await create_word(session, "mastered-old", 60, mastery_level=3, reviewed_at=BASE_TIME),
+            await create_word(
+                session, "mastered-old", 60, mastery_level=3, reviewed_at=BASE_TIME, user_id=user_id
+            ),
             await create_word(
                 session,
                 "mastered-new",
                 60,
                 mastery_level=3,
                 reviewed_at=BASE_TIME + timedelta(days=1),
+                user_id=user_id,
             ),
         ]
 
-        batch = await learning.build_session(session, learning.get_module("vocabulary"), limit=15)
+        batch = await learning.build_session(session, module, user_id=user_id, limit=15)
 
-    batch_ids = [word.id for word in batch]
-    # 5 más antiguas de repaso (review-0..review-4), nunca la 6ta
+    batch_ids = [word.id for word, _ in batch]
     assert batch_ids[:5] == review_ids[:5]
     assert review_ids[5] not in batch_ids
-    # nuevas en orden page_number ASC, id ASC
     assert batch_ids[5:8] == [new_ids[1], new_ids[2], new_ids[0]]
-    # se completa con las dominadas más antiguas primero
     assert batch_ids[8:] == [mastered_ids[0], mastered_ids[1]]
     assert len(batch_ids) == len(set(batch_ids)) == 10
 
 
-# Cola dinámica: respeta limit y el tope de 5 de repaso prioritario
+# Respeta limit y el tope de 5 de repaso prioritario
 async def test_build_session_respects_limit():
     async with TestingSessionLocal() as session:
+        user_id = await create_user(session)
         for index in range(7):
             await create_word(
                 session,
@@ -137,41 +197,72 @@ async def test_build_session_respects_limit():
                 1,
                 mastery_level=1,
                 reviewed_at=BASE_TIME + timedelta(minutes=index),
+                user_id=user_id,
             )
         await create_word(session, "new-1", 2)
         await create_word(session, "new-2", 2)
 
-        batch = await learning.build_session(session, learning.get_module("vocabulary"), limit=3)
+        batch = await learning.build_session(
+            session, learning.get_module("vocabulary"), user_id=user_id, limit=3
+        )
 
-    assert [word.word for word in batch] == ["review-0", "review-1", "review-2"]
+    assert [word.word for word, _ in batch] == ["review-0", "review-1", "review-2"]
 
 
 # Registrar respuesta actualiza attempts, last_reviewed_at y mastery_level
 async def test_register_answer_updates_state():
     async with TestingSessionLocal() as session:
+        user_id = await create_user(session)
         word_id = await create_word(session, "word-1", 1)
         module = learning.get_module("vocabulary")
 
-        updated = await learning.register_answer(session, module, word_id, "flashcard", True)
-        assert updated.mastery_level == 1
-        assert updated.attempts == 1
-        assert updated.last_reviewed_at is not None
+        word, progress = await learning.register_answer(
+            session, module, word_id, "flashcard", True, user_id=user_id
+        )
+        assert progress.mastery_level == 1
+        assert progress.attempts == 1
+        assert progress.last_reviewed_at is not None
 
-        updated = await learning.register_answer(session, module, word_id, "writing", True)
-        assert updated.mastery_level == 2
-        assert updated.attempts == 2
+        _, progress = await learning.register_answer(
+            session, module, word_id, "writing", True, user_id=user_id
+        )
+        assert progress.mastery_level == 2
+        assert progress.attempts == 2
 
-        updated = await learning.register_answer(session, module, word_id, "writing", False)
-        assert updated.mastery_level == 1
-        assert updated.attempts == 3
+        _, progress = await learning.register_answer(
+            session, module, word_id, "writing", False, user_id=user_id
+        )
+        assert progress.mastery_level == 1
+        assert progress.attempts == 3
 
-        missing = await learning.register_answer(session, module, 99999, "writing", True)
+        missing = await learning.register_answer(
+            session, module, 99999, "writing", True, user_id=user_id
+        )
         assert missing is None
 
+        # Otro usuario no ve el progreso del primero
+        other_user = await create_user(session, "otheruser", "other@example.com")
+        other_rows = (
+            await session.execute(
+                select(UserWordProgress).where(UserWordProgress.user_id == other_user)
+            )
+        ).scalars().all()
+        assert other_rows == []
 
-# HTTP: GET /api/v1/{module}/progress
-def test_progress_endpoint(client):
-    response = client.get("/api/v1/vocabulary/progress")
+
+# HTTP: los endpoints de aprendizaje exigen token
+def test_learning_endpoints_require_auth(client):
+    assert client.get("/api/v1/vocabulary/progress").status_code == 401
+    assert client.get("/api/v1/vocabulary/session").status_code == 401
+    answer = client.patch(
+        "/api/v1/vocabulary/words/1/answer", json={"mode": "flashcard", "is_correct": True}
+    )
+    assert answer.status_code == 401
+
+
+# HTTP: GET /api/v1/{module}/progress con sesión inicia en cero
+def test_progress_endpoint(auth_client):
+    response = auth_client.get("/api/v1/vocabulary/progress")
     assert response.status_code == 200
     assert response.json() == {
         "total_words": 0,
@@ -184,9 +275,9 @@ def test_progress_endpoint(client):
 
 
 # HTTP: GET /api/v1/{module}/session devuelve 15 nuevas en orden del libro
-def test_session_endpoint_default_limit(client):
+def test_session_endpoint_default_limit(auth_client):
     for index in range(20):
-        response = client.post(
+        response = auth_client.post(
             "/api/rt_vocabularies/create_vocabulary",
             json={
                 "pages_id": index,
@@ -197,7 +288,7 @@ def test_session_endpoint_default_limit(client):
         )
         assert response.status_code == 201
 
-    response = client.get("/api/v1/vocabulary/session")
+    response = auth_client.get("/api/v1/vocabulary/session")
 
     assert response.status_code == 200
     batch = response.json()
@@ -206,20 +297,20 @@ def test_session_endpoint_default_limit(client):
     assert batch[0]["mastery_level"] == 0
     assert batch[0]["attempts"] == 0
 
-    limited = client.get("/api/v1/vocabulary/session?limit=3")
+    limited = auth_client.get("/api/v1/vocabulary/session?limit=3")
     assert limited.status_code == 200
     assert len(limited.json()) == 3
 
 
 # HTTP: PATCH /api/v1/{module}/words/{id}/answer
-def test_answer_endpoint_flow(client):
-    created = client.post(
+def test_answer_endpoint_flow(auth_client):
+    created = auth_client.post(
         "/api/rt_vocabularies/create_vocabulary",
         json={"pages_id": 1, "page_number": 1, "word": "Car", "meaning": "Carro"},
     )
     word_id = created.json()["id"]
 
-    flashcard = client.patch(
+    flashcard = auth_client.patch(
         f"/api/v1/vocabulary/words/{word_id}/answer",
         json={"mode": "flashcard", "is_correct": True},
     )
@@ -228,46 +319,94 @@ def test_answer_endpoint_flow(client):
     assert flashcard.json()["attempts"] == 1
     assert flashcard.json()["last_reviewed_at"] is not None
 
-    writing = client.patch(
+    writing = auth_client.patch(
         f"/api/v1/vocabulary/words/{word_id}/answer",
         json={"mode": "writing", "is_correct": True},
     )
     assert writing.json()["mastery_level"] == 2
     assert writing.json()["attempts"] == 2
 
-    mastered = client.patch(
+    mastered = auth_client.patch(
         f"/api/v1/vocabulary/words/{word_id}/answer",
         json={"mode": "flashcard", "is_correct": True},
     )
     assert mastered.json()["mastery_level"] == 3
 
-    wrong = client.patch(
+    wrong = auth_client.patch(
         f"/api/v1/vocabulary/words/{word_id}/answer",
         json={"mode": "writing", "is_correct": False},
     )
     assert wrong.json()["mastery_level"] == 2
     assert wrong.json()["attempts"] == 4
 
-    progress = client.get("/api/v1/vocabulary/progress").json()
+    progress = auth_client.get("/api/v1/vocabulary/progress").json()
     assert progress["learning_count"] == 1
     assert progress["mastered_count"] == 0
 
 
+# HTTP: dos usuarios distintos no comparten progreso
+def test_two_users_have_separate_progress(client):
+    def register_and_login(username, email):
+        created = client.post(
+            "/api/v1/auth/register",
+            json={
+                "name": "User",
+                "lastname": "Test",
+                "birth_date": "2000-01-01",
+                "email": email,
+                "username": username,
+                "password": "password123",
+                "confirm_password": "password123",
+            },
+        )
+        assert created.status_code == 201, created.text
+        login = client.post(
+            "/api/v1/auth/login", json={"username": username, "password": "password123"}
+        )
+        return login.json()["access_token"]
+
+    first_token = register_and_login("firstusr1", "first1@example.com")
+    second_token = register_and_login("secondusr", "second1@example.com")
+
+    word = client.post(
+        "/api/rt_vocabularies/create_vocabulary",
+        json={"pages_id": 1, "page_number": 1, "word": "Car", "meaning": "Carro"},
+    ).json()
+
+    answer = client.patch(
+        f"/api/v1/vocabulary/words/{word['id']}/answer",
+        json={"mode": "writing", "is_correct": True},
+        headers={"Authorization": f"Bearer {first_token}"},
+    )
+    assert answer.status_code == 200
+
+    first_progress = client.get(
+        "/api/v1/vocabulary/progress", headers={"Authorization": f"Bearer {first_token}"}
+    ).json()
+    second_progress = client.get(
+        "/api/v1/vocabulary/progress", headers={"Authorization": f"Bearer {second_token}"}
+    ).json()
+
+    assert first_progress["learning_count"] == 1
+    assert second_progress["learning_count"] == 0
+    assert second_progress["new_count"] == 1
+
+
 # HTTP: errores de validación y recursos inexistentes
-def test_learning_endpoints_errors(client):
-    assert client.get("/api/v1/unknown/progress").status_code == 404
-    assert client.get("/api/v1/unknown/progress").json()["detail"] == "Módulo no encontrado"
+def test_learning_endpoints_errors(auth_client):
+    assert auth_client.get("/api/v1/unknown/progress").status_code == 404
+    assert auth_client.get("/api/v1/unknown/progress").json()["detail"] == "Módulo no encontrado"
 
-    assert client.get("/api/v1/unknown/session").status_code == 404
+    assert auth_client.get("/api/v1/unknown/session").status_code == 404
 
-    missing = client.patch(
+    missing = auth_client.patch(
         "/api/v1/vocabulary/words/999/answer",
         json={"mode": "flashcard", "is_correct": True},
     )
     assert missing.status_code == 404
     assert missing.json()["detail"] == "Palabra no encontrada"
 
-    invalid_mode = client.patch(
+    invalid_mode = auth_client.patch(
         "/api/v1/vocabulary/words/1/answer",
         json={"mode": "speaking", "is_correct": True},
     )
@@ -306,7 +445,7 @@ MODULE_CASES = [
             "meaning": "Trabajar",
             "present": "Work/s",
             "simple_past": "Worked",
-            "present_part": "Working",
+            "present_part": "Walking",
             "past_part": "Worked",
         },
         "Work",
@@ -344,16 +483,16 @@ MODULE_CASES = [
 
 # Cada módulo registrado expone progreso, cola y respuesta con el mismo contrato
 @pytest.mark.parametrize(("module", "post_url", "payload", "expected_word", "expected_extra"), MODULE_CASES)
-def test_module_learning_flow(client, module, post_url, payload, expected_word, expected_extra):
-    created = client.post(post_url, json=payload)
+def test_module_learning_flow(auth_client, module, post_url, payload, expected_word, expected_extra):
+    created = auth_client.post(post_url, json=payload)
     assert created.status_code == 201, created.text
 
-    progress = client.get(f"/api/v1/{module}/progress")
+    progress = auth_client.get(f"/api/v1/{module}/progress")
     assert progress.status_code == 200
     assert progress.json()["total_words"] == 1
     assert progress.json()["new_count"] == 1
 
-    session = client.get(f"/api/v1/{module}/session?limit=15")
+    session = auth_client.get(f"/api/v1/{module}/session?limit=15")
     assert session.status_code == 200
     batch = session.json()
     assert len(batch) == 1
@@ -364,43 +503,43 @@ def test_module_learning_flow(client, module, post_url, payload, expected_word, 
     word_id = batch[0]["id"]
     answer_url = f"/api/v1/{module}/words/{word_id}/answer"
 
-    flashcard = client.patch(answer_url, json={"mode": "flashcard", "is_correct": True})
+    flashcard = auth_client.patch(answer_url, json={"mode": "flashcard", "is_correct": True})
     assert flashcard.status_code == 200
     assert flashcard.json()["mastery_level"] == 1
 
-    writing = client.patch(answer_url, json={"mode": "writing", "is_correct": True})
+    writing = auth_client.patch(answer_url, json={"mode": "writing", "is_correct": True})
     assert writing.json()["mastery_level"] == 2
 
-    mastered = client.patch(answer_url, json={"mode": "flashcard", "is_correct": True})
+    mastered = auth_client.patch(answer_url, json={"mode": "flashcard", "is_correct": True})
     assert mastered.json()["mastery_level"] == 3
     assert mastered.json()["attempts"] == 3
     assert mastered.json()["last_reviewed_at"] is not None
 
-    assert client.get(f"/api/v1/{module}/progress").json()["mastered_count"] == 1
+    assert auth_client.get(f"/api/v1/{module}/progress").json()["mastered_count"] == 1
 
 
 # El progreso de un módulo no se mezcla con el de otro
-def test_module_progress_is_isolated(client):
-    vocabulary = client.post(
+def test_module_progress_is_isolated(auth_client):
+    vocabulary = auth_client.post(
         "/api/rt_vocabularies/create_vocabulary",
         json={"pages_id": 1, "page_number": 1, "word": "Car", "meaning": "Carro"},
     ).json()
-    client.post(
+    auth_client.post(
         "/api/rt_countries/create_country",
         json={"pages_id": 1, "page_number": 1, "country": "Japan", "adjective": "Japanese", "person": "A Japanese person"},
     )
 
-    client.patch(
+    auth_client.patch(
         f"/api/v1/vocabulary/words/{vocabulary['id']}/answer",
         json={"mode": "writing", "is_correct": True},
     )
 
-    assert client.get("/api/v1/vocabulary/progress").json()["learning_count"] == 1
-    assert client.get("/api/v1/countries/progress").json()["learning_count"] == 0
+    assert auth_client.get("/api/v1/vocabulary/progress").json()["learning_count"] == 1
+    assert auth_client.get("/api/v1/countries/progress").json()["learning_count"] == 0
 
 
-# Solo existen los tres endpoints públicos de aprendizaje
-def test_only_three_v1_routes_exposed():
+# Rutas públicas de /api/v1 registradas
+def test_v1_routes_exposed():
     paths = {path for path in app.openapi()["paths"] if path.startswith("/api/v1/")}
     assert paths == {
         "/api/v1/{module}/progress",
@@ -408,12 +547,17 @@ def test_only_three_v1_routes_exposed():
         "/api/v1/{module}/words/{word_id}/answer",
         "/api/v1/auth/register",
         "/api/v1/auth/login",
+        "/api/v1/profile",
+        "/api/v1/profile/username",
+        "/api/v1/profile/password",
     }
 
 
 # La cola de sesiones alcanza todas las palabras del módulo (ninguna queda afuera)
 async def test_session_queue_reaches_every_word():
     async with TestingSessionLocal() as session:
+        user_id = await create_user(session)
+        module = learning.get_module("vocabulary")
         words = [
             await create_word(
                 session,
@@ -421,19 +565,19 @@ async def test_session_queue_reaches_every_word():
                 index % 3 + 1,
                 mastery_level=(0, 1, 2, 3)[index % 4],
                 reviewed_at=BASE_TIME + timedelta(minutes=index),
+                user_id=user_id,
             )
             for index in range(12)
         ]
-        module = learning.get_module("vocabulary")
         seen: set[int] = set()
 
         for _ in range(40):
-            batch = await learning.build_session(session, module, 15)
-            ids = [word.id for word in batch]
+            batch = await learning.build_session(session, module, user_id=user_id, limit=15)
+            ids = [word.id for word, _ in batch]
             assert len(ids) == len(set(ids))
             seen.update(ids)
             for word_id in ids:
-                await learning.register_answer(session, module, word_id, "writing", True)
+                await learning.register_answer(session, module, word_id, "writing", True, user_id=user_id)
             if seen == set(words):
                 break
 
@@ -446,6 +590,7 @@ async def test_build_session_filters_verb_type():
     from app.models.md_Verbs import Verb
 
     async with TestingSessionLocal() as session:
+        user_id = await create_user(session)
         regular_page = Page(page_number=32, module_type="verbs", subtitle="Regular Verbs")
         irregular_page = Page(page_number=36, module_type="verbs", subtitle="Irregular Verbs")
         session.add_all([regular_page, irregular_page])
@@ -469,23 +614,22 @@ async def test_build_session_filters_verb_type():
         await session.commit()
 
         module = learning.get_module("verbs")
-        regular = await learning.build_session(session, module, limit=10, verb_type="regular")
-        irregular = await learning.build_session(session, module, limit=10, verb_type="irregular")
-        both = await learning.build_session(session, module, limit=10)
+        regular = await learning.build_session(session, module, user_id=user_id, limit=10, verb_type="regular")
+        irregular = await learning.build_session(session, module, user_id=user_id, limit=10, verb_type="irregular")
+        both = await learning.build_session(session, module, user_id=user_id, limit=10)
 
-    assert sorted(word.base_form for word in regular) == ["Play", "Work"]
-    assert sorted(word.base_form for word in irregular) == ["Be", "Go"]
+    assert sorted(word.base_form for word, _ in regular) == ["Play", "Work"]
+    assert sorted(word.base_form for word, _ in irregular) == ["Be", "Go"]
     assert len(both) == 4
 
 
 # HTTP: verb_type sólo aplica al módulo verbs y valida sus valores
-def test_session_verb_type_validation(client):
-    assert client.get("/api/v1/verbs/session?verb_type=irregular").status_code == 200
-    assert client.get("/api/v1/vocabulary/session?verb_type=irregular").status_code == 400
-    assert client.get("/api/v1/vocabulary/session?verb_type=irregular").json()["detail"] == (
-        "El filtro verb_type solo aplica al módulo verbs"
-    )
-    assert client.get("/api/v1/verbs/session?verb_type=foo").status_code == 422
+def test_session_verb_type_validation(auth_client):
+    assert auth_client.get("/api/v1/verbs/session?verb_type=irregular").status_code == 200
+    response = auth_client.get("/api/v1/vocabulary/session?verb_type=irregular")
+    assert response.status_code == 400
+    assert response.json()["detail"] == "El filtro verb_type solo aplica al módulo verbs"
+    assert auth_client.get("/api/v1/verbs/session?verb_type=foo").status_code == 422
 
 
 # Regresión: filtro verb_type en las tres prioridades, límite y sin duplicados
@@ -494,46 +638,56 @@ async def test_build_session_verb_type_all_priorities_and_limit():
     from app.models.md_Verbs import Verb
 
     async with TestingSessionLocal() as session:
+        user_id = await create_user(session)
         reg = Page(page_number=32, module_type="verbs", subtitle="Regular Verbs")
         irr = Page(page_number=36, module_type="verbs", subtitle="Irregular Verbs")
         session.add_all([reg, irr])
         await session.commit()
         await session.refresh(reg)
         await session.refresh(irr)
+        session.sync_session.expire_on_commit = False
 
-        def add(name, page, level, reviewed_at=None):
+        async def add(name, page, level, reviewed_at=None):
+            verb = Verb(
+                pages_id=page.id,
+                page_number=page.page_number,
+                base_form=name,
+                meaning=f"{name} meaning",
+                present="",
+                simple_past="x",
+                present_part="",
+                past_part="x",
+            )
+            session.add(verb)
+            await session.commit()
+            await session.refresh(verb)
             session.add(
-                Verb(
-                    pages_id=page.id,
-                    page_number=page.page_number,
-                    base_form=name,
-                    meaning=f"{name} meaning",
-                    present="",
-                    simple_past="x",
-                    present_part="",
-                    past_part="x",
+                UserWordProgress(
+                    user_id=user_id,
+                    module="verbs",
+                    word_id=verb.id,
                     mastery_level=level,
                     last_reviewed_at=reviewed_at,
                 )
             )
+            await session.commit()
 
         for index in range(6):
-            add(f"irr-rev-{index}", irr, 1, BASE_TIME + timedelta(minutes=index))
+            await add(f"irr-rev-{index}", irr, 1, BASE_TIME + timedelta(minutes=index))
         for index in range(3):
-            add(f"irr-new-{index}", irr, 0)
-        add("irr-mast", irr, 3, BASE_TIME - timedelta(days=1))
-        add("reg-rev", reg, 2, BASE_TIME - timedelta(days=2))
-        add("reg-new", reg, 0)
-        add("reg-mast", reg, 3, BASE_TIME - timedelta(days=3))
-        await session.commit()
+            await add(f"irr-new-{index}", irr, 0)
+        await add("irr-mast", irr, 3, BASE_TIME - timedelta(days=1))
+        await add("reg-rev", reg, 2, BASE_TIME - timedelta(days=2))
+        await add("reg-new", reg, 0)
+        await add("reg-mast", reg, 3, BASE_TIME - timedelta(days=3))
 
         module = learning.get_module("verbs")
-        irregular = await learning.build_session(session, module, limit=50, verb_type="irregular")
-        irregular_4 = await learning.build_session(session, module, limit=4, verb_type="irregular")
-        irregular_7 = await learning.build_session(session, module, limit=7, verb_type="irregular")
-        regular = await learning.build_session(session, module, limit=50, verb_type="regular")
+        irregular = await learning.build_session(session, module, user_id=user_id, limit=50, verb_type="irregular")
+        irregular_4 = await learning.build_session(session, module, user_id=user_id, limit=4, verb_type="irregular")
+        irregular_7 = await learning.build_session(session, module, user_id=user_id, limit=7, verb_type="irregular")
+        regular = await learning.build_session(session, module, user_id=user_id, limit=50, verb_type="regular")
 
-    irregular_names = [word.base_form for word in irregular]
+    irregular_names = [word.base_form for word, _ in irregular]
     assert irregular_names == [
         "irr-rev-0",
         "irr-rev-1",
@@ -546,13 +700,13 @@ async def test_build_session_verb_type_all_priorities_and_limit():
         "irr-mast",
     ]
     assert len(irregular_names) == len(set(irregular_names))
-    assert [word.base_form for word in irregular_4] == [
+    assert [word.base_form for word, _ in irregular_4] == [
         "irr-rev-0",
         "irr-rev-1",
         "irr-rev-2",
         "irr-rev-3",
     ]
-    assert [word.base_form for word in irregular_7] == [
+    assert [word.base_form for word, _ in irregular_7] == [
         "irr-rev-0",
         "irr-rev-1",
         "irr-rev-2",
@@ -561,16 +715,16 @@ async def test_build_session_verb_type_all_priorities_and_limit():
         "irr-new-0",
         "irr-new-1",
     ]
-    assert [word.base_form for word in regular] == ["reg-rev", "reg-new", "reg-mast"]
+    assert [word.base_form for word, _ in regular] == ["reg-rev", "reg-new", "reg-mast"]
 
 
 # Regresión HTTP: validación de verb_type en todos los módulos no-verbs
-def test_session_verb_type_validation_all_modules(client):
-    assert client.get("/api/v1/verbs/session?verb_type=regular").status_code == 200
-    assert client.get("/api/v1/verbs/session?verb_type=irregular").status_code == 200
+def test_session_verb_type_validation_all_modules(auth_client):
+    assert auth_client.get("/api/v1/verbs/session?verb_type=regular").status_code == 200
+    assert auth_client.get("/api/v1/verbs/session?verb_type=irregular").status_code == 200
     for value in ("foo", "Regular", ""):
-        assert client.get(f"/api/v1/verbs/session?verb_type={value}").status_code == 422
+        assert auth_client.get(f"/api/v1/verbs/session?verb_type={value}").status_code == 422
     for module in ("vocabulary", "idioms", "synonyms", "sayings", "countries"):
-        response = client.get(f"/api/v1/{module}/session?verb_type=irregular")
+        response = auth_client.get(f"/api/v1/{module}/session?verb_type=irregular")
         assert response.status_code == 400
         assert response.json()["detail"] == "El filtro verb_type solo aplica al módulo verbs"

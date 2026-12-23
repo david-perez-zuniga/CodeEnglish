@@ -16,9 +16,9 @@ def test_openapi_status_codes_contract():
     deletes = [op for path in paths.values() for method, op in path.items() if method == "delete"]
     patches = [op for path in paths.values() for method, op in path.items() if method == "patch"]
 
-    # El login es la única creación que responde 200; el resto de POST crea con 201
+    # Login y cambio de contraseña responden 200; el resto de POST crea con 201
     assert posts and all(
-        ("200" if path.endswith("/auth/login") else "201") in op["responses"]
+        ("200" if path.endswith(("/auth/login", "/profile/password")) else "201") in op["responses"]
         for path, op in posts
     )
     assert deletes and all("204" in op["responses"] for op in deletes)
