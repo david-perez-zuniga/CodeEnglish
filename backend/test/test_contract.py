@@ -7,11 +7,20 @@ from app.main import app
 # Función test del contrato de códigos de estado expuesto en OpenAPI
 def test_openapi_status_codes_contract():
     paths = app.openapi()["paths"]
-    posts = [op for path in paths.values() for method, op in path.items() if method == "post"]
+    posts = [
+        (path, op)
+        for path, path_item in paths.items()
+        for method, op in path_item.items()
+        if method == "post"
+    ]
     deletes = [op for path in paths.values() for method, op in path.items() if method == "delete"]
     patches = [op for path in paths.values() for method, op in path.items() if method == "patch"]
 
-    assert posts and all("201" in op["responses"] for op in posts)
+    # El login es la única creación que responde 200; el resto de POST crea con 201
+    assert posts and all(
+        ("200" if path.endswith("/auth/login") else "201") in op["responses"]
+        for path, op in posts
+    )
     assert deletes and all("204" in op["responses"] for op in deletes)
     assert patches and all("200" in op["responses"] for op in patches)
 

@@ -4,6 +4,7 @@ from .md_Idioms import Idiom
 from .md_Pages import Page
 from .md_Sayings import Saying
 from .md_Synonyms import Synonym
+from .md_Users import User
 from .md_Verbs import Verb
 from .md_Vocabulary import Vocabulary
 
@@ -14,6 +15,7 @@ __all__ = [
     "Page",
     "Saying",
     "Synonym",
+    "User",
     "Verb",
     "Vocabulary",
 ]

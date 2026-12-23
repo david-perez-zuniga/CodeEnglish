@@ -406,6 +406,8 @@ def test_only_three_v1_routes_exposed():
         "/api/v1/{module}/progress",
         "/api/v1/{module}/session",
         "/api/v1/{module}/words/{word_id}/answer",
+        "/api/v1/auth/register",
+        "/api/v1/auth/login",
     }
 
 
