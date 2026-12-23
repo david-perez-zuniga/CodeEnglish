@@ -133,3 +133,71 @@ def test_register_normalizes_username_and_email(client):
     assert response.status_code == 201
     assert response.json()["username"] == "janedoe1"
     assert response.json()["email"] == "jane@example.com"
+
+
+# Límite de 8 caracteres exacto tras normalizar (7 rechazado, 8 aceptado)
+def test_register_boundary_username_after_trim(client):
+    seven = client.post("/api/v1/auth/register", json=_register_payload(username="abcdefg"))
+    eight = client.post(
+        "/api/v1/auth/register",
+        json=_register_payload(username="abcdefgh", email="eight@example.com"),
+    )
+    assert seven.status_code == 422
+    assert eight.status_code == 201
+    assert eight.json()["username"] == "abcdefgh"
+
+
+# Un username corto con espacios no crea usuario ni reserva el email
+def test_padded_short_username_creates_no_user(client):
+    short = client.post(
+        "/api/v1/auth/register",
+        json=_register_payload(username="  john  ", email="john@example.com"),
+    )
+    follow = client.post(
+        "/api/v1/auth/register",
+        json=_register_payload(username="validuser1", email="john@example.com"),
+    )
+    assert short.status_code == 422
+    assert follow.status_code == 201
+
+
+# Email duplicado sin distinguir mayúsculas y login con username normalizado
+def test_duplicate_email_case_insensitive_and_login_normalized(client):
+    created = client.post(
+        "/api/v1/auth/register",
+        json=_register_payload(username="  JaneDoe1  ", email="  JANE@EXAMPLE.COM "),
+    )
+    assert created.status_code == 201
+
+    duplicate = client.post(
+        "/api/v1/auth/register",
+        json=_register_payload(username="otrouser1", email="JANE@example.com"),
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()["detail"] == "Email already registered"
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"username": "  JaneDoe1  ", "password": "password123"},
+    )
+    assert login.status_code == 200
+    assert login.json()["user"]["username"] == "janedoe1"
+
+
+# Un usuario inexistente también ejecuta la verificación PBKDF2 (sin oráculo de tiempos)
+def test_login_unknown_user_runs_dummy_pbkdf2(client, monkeypatch):
+    calls = []
+    real_verify = auth.verify_password
+
+    def spy(password, stored):
+        calls.append(stored)
+        return real_verify(password, stored)
+
+    monkeypatch.setattr(auth, "verify_password", spy)
+    response = client.post(
+        "/api/v1/auth/login", json={"username": "nobody123", "password": "password123"}
+    )
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid username or password"
+    assert len(calls) == 1
+    assert calls[0].startswith("pbkdf2_sha256$260000$")
