@@ -600,18 +600,31 @@ export const FailedList = styled.ul`
   gap: 0.85rem;
 `;
 
-export const FailedItem = styled.li`
+export const ReviewGroupHeading = styled.h3<{ $correct?: boolean }>`
+  margin: 1.35rem 0 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: ${({ $correct }) => ($correct ? '#6ee7b7' : '#fca5a5')};
+`;
+
+export const FailedItem = styled.li<{ $correct?: boolean }>`
   padding: 1rem;
   border-radius: 16px;
-  background: rgba(248, 113, 113, 0.06);
-  border: 1px solid rgba(248, 113, 113, 0.22);
+  background: ${({ $correct }) =>
+    $correct ? 'rgba(52, 211, 153, 0.07)' : 'rgba(248, 113, 113, 0.06)'};
+  border: 1px solid
+    ${({ $correct }) =>
+      $correct ? 'rgba(52, 211, 153, 0.25)' : 'rgba(248, 113, 113, 0.22)'};
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
 `;
 
-export const FailedMeta = styled.span`
-  color: #fca5a5;
+export const FailedMeta = styled.span<{ $correct?: boolean }>`
+  color: ${({ $correct }) => ($correct ? '#6ee7b7' : '#fca5a5')};
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.03em;

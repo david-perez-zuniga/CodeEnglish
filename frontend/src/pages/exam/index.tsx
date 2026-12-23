@@ -6,8 +6,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   GraduationCap,
   LogOut,
   Play,
@@ -82,6 +80,7 @@ import {
   ResultActions,
   ResultCard,
   ResultIcon,
+  ReviewGroupHeading,
   ResultPassHint,
   ResultPercentage,
   ResultScore,
@@ -96,7 +95,6 @@ import {
   StructureItem,
   StructureList,
   StructureRange,
-  ToggleErrorsButton,
   WeakBadge,
 } from './styles';
 
@@ -156,7 +154,6 @@ export const ExamPage = () => {
   const [result, setResult] = useState<ExamResult | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [exitOpen, setExitOpen] = useState(false);
-  const [showErrors, setShowErrors] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
   const pendingNavigationRef = useRef<string | null>(null);
   const backNavigationRef = useRef(false);
@@ -250,7 +247,6 @@ export const ExamPage = () => {
     setCurrentIndex(0);
     setResult(null);
     setExitOpen(false);
-    setShowErrors(false);
 
     try {
       const response = await authorizedFetch(API.exam.detail, {
@@ -317,7 +313,6 @@ export const ExamPage = () => {
 
     if (currentIndex >= exam.questions.length - 1) {
       setResult(gradeExam(exam, answers));
-      setShowErrors(false);
       setPhase('results');
       return;
     }
@@ -644,43 +639,67 @@ export const ExamPage = () => {
             </SectionCard>
 
             <SectionCard>
-              <ToggleErrorsButton
-                type="button"
-                onClick={() => setShowErrors((prev) => !prev)}
-                aria-expanded={showErrors}
-              >
-                {showErrors ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                {showErrors ? 'Hide errors' : `Show errors (${result.failed.length})`}
-              </ToggleErrorsButton>
+              <SectionHeading>Review your answers</SectionHeading>
 
-              {showErrors &&
-                (result.failed.length === 0 ? (
-                  <EmptyReview>No failed questions. Every answer was correct.</EmptyReview>
-                ) : (
-                  <FailedList>
-                    {result.failed.map((item) => (
-                      <FailedItem key={item.question.number}>
-                        <FailedMeta>
-                          Question {item.question.number} ·{' '}
-                          {getModuleLabel(item.question.module)}
-                        </FailedMeta>
-                        <FailedPrompt>{item.question.prompt}</FailedPrompt>
-                        <FailedAnswerRow>
-                          <FailedLabel>Your answer:</FailedLabel>
-                          <FailedUserAnswer>
-                            {item.userDisplay}
-                          </FailedUserAnswer>
-                        </FailedAnswerRow>
-                        <FailedAnswerRow>
-                          <FailedLabel>Correct answer:</FailedLabel>
-                          <FailedCorrectAnswer>
-                            {item.question.correct_display}
-                          </FailedCorrectAnswer>
-                        </FailedAnswerRow>
-                      </FailedItem>
-                    ))}
-                  </FailedList>
-                ))}
+              <ReviewGroupHeading $correct>
+                <CheckCircle2 size={16} />
+                Correct answers ({result.correctAnswers.length})
+              </ReviewGroupHeading>
+              {result.correctAnswers.length === 0 ? (
+                <EmptyReview>No correct answers in this attempt.</EmptyReview>
+              ) : (
+                <FailedList>
+                  {result.correctAnswers.map((item) => (
+                    <FailedItem key={item.question.number} $correct>
+                      <FailedMeta $correct>
+                        Question {item.question.number} ·{' '}
+                        {getModuleLabel(item.question.module)}
+                      </FailedMeta>
+                      <FailedPrompt>{item.question.prompt}</FailedPrompt>
+                      <FailedAnswerRow>
+                        <FailedLabel>Your answer:</FailedLabel>
+                        <FailedCorrectAnswer>{item.userDisplay}</FailedCorrectAnswer>
+                      </FailedAnswerRow>
+                      <FailedAnswerRow>
+                        <FailedLabel>Correct answer:</FailedLabel>
+                        <FailedCorrectAnswer>
+                          {item.question.correct_display}
+                        </FailedCorrectAnswer>
+                      </FailedAnswerRow>
+                    </FailedItem>
+                  ))}
+                </FailedList>
+              )}
+
+              <ReviewGroupHeading>
+                <AlertTriangle size={16} />
+                Incorrect answers ({result.failed.length})
+              </ReviewGroupHeading>
+              {result.failed.length === 0 ? (
+                <EmptyReview>No failed questions. Every answer was correct.</EmptyReview>
+              ) : (
+                <FailedList>
+                  {result.failed.map((item) => (
+                    <FailedItem key={item.question.number}>
+                      <FailedMeta>
+                        Question {item.question.number} ·{' '}
+                        {getModuleLabel(item.question.module)}
+                      </FailedMeta>
+                      <FailedPrompt>{item.question.prompt}</FailedPrompt>
+                      <FailedAnswerRow>
+                        <FailedLabel>Your answer:</FailedLabel>
+                        <FailedUserAnswer>{item.userDisplay}</FailedUserAnswer>
+                      </FailedAnswerRow>
+                      <FailedAnswerRow>
+                        <FailedLabel>Correct answer:</FailedLabel>
+                        <FailedCorrectAnswer>
+                          {item.question.correct_display}
+                        </FailedCorrectAnswer>
+                      </FailedAnswerRow>
+                    </FailedItem>
+                  ))}
+                </FailedList>
+              )}
             </SectionCard>
 
             <ResultActions>

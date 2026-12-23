@@ -38,6 +38,13 @@ const audioPulse = keyframes`
   100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); }
 `;
 
+const UnsupportedHint = styled.p`
+  margin: 0.25rem 0 0;
+  font-size: 0.82rem;
+  color: #fbbf24;
+  text-align: center;
+`;
+
 const StyledAudioButton = styled(AudioButton)<{ $speaking: boolean }>`
   ${({ $speaking }) =>
     $speaking &&
@@ -173,14 +180,32 @@ export const StudyPreview = ({
                 disabled={!supported}
                 $speaking={isSpeaking}
                 aria-pressed={isSpeaking}
-                aria-label={isSpeaking ? 'Stop pronunciation' : 'Play pronunciation'}
-                title={isSpeaking ? 'Stop pronunciation' : 'Play pronunciation'}
+                aria-label={
+                  !supported
+                    ? 'Pronunciation needs HTTPS or localhost'
+                    : isSpeaking
+                      ? 'Stop pronunciation'
+                      : 'Play pronunciation'
+                }
+                title={
+                  !supported
+                    ? 'Pronunciation needs a secure connection (HTTPS or localhost)'
+                    : isSpeaking
+                      ? 'Stop pronunciation'
+                      : 'Play pronunciation'
+                }
               >
                 {isSpeaking ? <VolumeX size={22} /> : <Volume2 size={22} />}
               </StyledAudioButton>
 
               <WordTitle>{current.word}</WordTitle>
               <MeaningText>{current.meaning}</MeaningText>
+
+              {!supported && (
+                <UnsupportedHint>
+                  Pronunciation needs a secure connection (HTTPS or localhost).
+                </UnsupportedHint>
+              )}
 
               {(simplePast || pastPart) && (
                 <VerbForms>

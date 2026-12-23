@@ -61,5 +61,6 @@ export interface ExamResult {
   percentage: number;
   approved: boolean;
   modules: ModuleResult[];
+  correctAnswers: FailedQuestion[];
   failed: FailedQuestion[];
 }

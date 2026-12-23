@@ -115,25 +115,29 @@ export const gradeExam = (
 ): ExamResult => {
   const total = exam.questions.length;
   const moduleStats = new Map<string, { correct: number; total: number }>();
+  const correctAnswers: FailedQuestion[] = [];
   const failed: FailedQuestion[] = [];
   let correctCount = 0;
 
   for (const question of exam.questions) {
     const answer = answers[question.number];
-    const correct = isAnswerCorrect(question, answer);
+    const isCorrect = isAnswerCorrect(question, answer);
 
-    if (correct) correctCount += 1;
+    if (isCorrect) correctCount += 1;
 
     const stats = moduleStats.get(question.module) ?? { correct: 0, total: 0 };
     stats.total += 1;
-    if (correct) stats.correct += 1;
+    if (isCorrect) stats.correct += 1;
     moduleStats.set(question.module, stats);
 
-    if (!correct) {
-      failed.push({
-        question,
-        userDisplay: formatUserAnswer(question, answer),
-      });
+    const entry: FailedQuestion = {
+      question,
+      userDisplay: formatUserAnswer(question, answer),
+    };
+    if (isCorrect) {
+      correctAnswers.push(entry);
+    } else {
+      failed.push(entry);
     }
   }
 
@@ -174,6 +178,7 @@ export const gradeExam = (
     percentage,
     approved,
     modules,
+    correctAnswers,
     failed,
   };
 };

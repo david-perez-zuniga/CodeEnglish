@@ -69,6 +69,7 @@ test('nota: 39/50 no aprueba, 40/50 aprueba; módulos flojos < 80% y revisión d
   assert.equal(failedExam.approved, false);
   assert.equal(failedExam.percentage, 78);
   assert.equal(failedExam.failed.length, 11);
+  assert.equal(failedExam.correctAnswers.length, 39);
   assert.equal(failedExam.failed[0].question.correct_display, 'A40');
   const weak = failedExam.modules.filter((module) => module.weak).map((module) => module.module);
   assert.ok(weak.length > 0);
@@ -77,6 +78,28 @@ test('nota: 39/50 no aprueba, 40/50 aprueba; módulos flojos < 80% y revisión d
   assert.equal(approvedExam.approved, true);
   assert.equal(approvedExam.correct, 40);
   assert.equal(approvedExam.failed.length, 10);
+  assert.equal(approvedExam.correctAnswers.length, 40);
+
+  // Aprobado con errores: se listan tanto las correctas como las incorrectas
+  const approvedWithMistakes = gradeExam(exam, buildAnswers(45));
+  assert.equal(approvedWithMistakes.approved, true);
+  assert.equal(approvedWithMistakes.correctAnswers.length, 45);
+  assert.equal(approvedWithMistakes.failed.length, 5);
+  assert.equal(
+    approvedWithMistakes.correctAnswers[0].question.number,
+    1,
+  );
+  assert.equal(approvedWithMistakes.failed[0].question.number, 46);
+
+  // Cada pregunta queda exactamente en una de las dos listas
+  for (const result of [failedExam, approvedExam, approvedWithMistakes]) {
+    const numbers = [
+      ...result.correctAnswers.map((item) => item.question.number),
+      ...result.failed.map((item) => item.question.number),
+    ].sort((a, b) => a - b);
+    assert.deepEqual(numbers, questions.map((question) => question.number));
+    assert.equal(new Set(numbers).size, 50);
+  }
 });
 
 await server.close();
