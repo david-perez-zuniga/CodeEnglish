@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LearningModuleName, ModuleProgress } from '../../types/learning';
 import { API } from '../../utils/api';
-import { authorizedFetch, subscribeSession } from '../../utils/auth';
+import { authorizedFetch, getSession, subscribeSession } from '../../utils/auth';
 import {
   PASS_RATIO,
   ROADMAP_STEPS,
@@ -207,7 +207,13 @@ export const useRoadmapProgress = () => {
       const next = readProgress();
       dataRef.current = next;
       setData(next);
-      refetchProgress();
+      if (getSession() !== null) {
+        refetchProgress();
+      } else {
+        progressControllerRef.current?.abort();
+        progressControllerRef.current = null;
+        setModuleProgress({});
+      }
     });
   }, [refetchProgress]);
 

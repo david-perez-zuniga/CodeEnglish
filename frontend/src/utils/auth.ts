@@ -73,9 +73,13 @@ export const saveSession = (session: AuthSession): void => {
   notifySessionChange();
 };
 
-export const clearSession = (): void => {
+export const clearSession = (): boolean => {
+  // Solo notifica si había sesión: evita bucles de refetch cuando varios
+  // pedidos responden 401 y cada uno limpia la sesión.
+  const hadSession = window.localStorage.getItem(AUTH_STORAGE_KEY) !== null;
   window.localStorage.removeItem(AUTH_STORAGE_KEY);
-  notifySessionChange();
+  if (hadSession) notifySessionChange();
+  return hadSession;
 };
 
 export const isAuthenticated = (): boolean => getSession() !== null;
@@ -107,8 +111,10 @@ export const authorizedFetch = async (
   const response = await fetch(input, { ...init, headers });
 
   if (response.status === 401 && redirectOnUnauthorized) {
-    clearSession();
-    window.location.assign('/login');
+    const hadSession = clearSession();
+    if (hadSession && window.location.pathname !== '/login') {
+      window.location.assign('/login');
+    }
   }
 
   return response;

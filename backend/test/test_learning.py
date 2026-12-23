@@ -832,3 +832,82 @@ def test_session_pool_validation(auth_client):
     assert [item["word"] for item in again.json()] == ["Car"]
 
     assert auth_client.get("/api/v1/vocabulary/session?pool=foo").status_code == 422
+
+
+# pool=studied con verb_type: orden, límites y aislamiento entre usuarios
+async def test_session_pool_studied_verb_type_order_limits_two_users():
+    from app.models.md_Pages import Page
+    from app.models.md_Verbs import Verb
+
+    async with TestingSessionLocal() as session:
+        session.sync_session.expire_on_commit = False
+        module = learning.get_module("verbs")
+        reg = Page(page_number=32, module_type="verbs", subtitle="Regular Verbs")
+        irr = Page(page_number=36, module_type="verbs", subtitle="Irregular Verbs")
+        session.add_all([reg, irr])
+        await session.commit()
+
+        async def add_verb(page, base):
+            verb = Verb(
+                pages_id=page.id,
+                page_number=page.page_number,
+                base_form=base,
+                meaning="m",
+                present="",
+                simple_past="x",
+                present_part="",
+                past_part="x",
+            )
+            session.add(verb)
+            await session.commit()
+            await session.refresh(verb)
+            return verb.id
+
+        r0, r1, r2 = [await add_verb(reg, f"R{index}") for index in range(3)]
+        i0, i1 = [await add_verb(irr, f"I{index}") for index in range(2)]
+        u1 = await create_user(session, "pooluser1", "pool1@example.com")
+        u2 = await create_user(session, "pooluser2", "pool2@example.com")
+        await learning.register_answer(session, module, r1, "flashcard", True, user_id=u1)
+        await learning.register_answer(session, module, i0, "flashcard", True, user_id=u1)
+        reg_studied = await learning.build_session(
+            session, module, user_id=u1, limit=3, verb_type="regular", pool="studied"
+        )
+        irr_studied = await learning.build_session(
+            session, module, user_id=u1, limit=1, verb_type="irregular", pool="studied"
+        )
+        fresh = await learning.build_session(
+            session, module, user_id=u2, limit=2, verb_type="regular", pool="studied"
+        )
+        reg_limited = await learning.build_session(
+            session, module, user_id=u1, limit=1, verb_type="regular", pool="studied"
+        )
+
+    assert [word.id for word, _ in reg_studied] == [r1, r0, r2]
+    assert [word.id for word, _ in irr_studied] == [i0]
+    assert [word.id for word, _ in fresh] == [r0, r1]
+    assert [word.id for word, _ in reg_limited] == [r1]
+
+
+# Una fila de progreso con attempts=0 no cuenta como estudiada y sirve de relleno
+async def test_session_pool_studied_ignores_zero_attempts_rows():
+    async with TestingSessionLocal() as session:
+        user_id = await create_user(session)
+        module = learning.get_module("vocabulary")
+        first = await create_word(session, "w0", 1)
+        await create_word(session, "w1", 1)
+        # Fila creada con attempts=0 (no estudiada)
+        session.add(
+            UserWordProgress(
+                user_id=user_id,
+                module="vocabulary",
+                word_id=first,
+                mastery_level=0,
+                attempts=0,
+            )
+        )
+        await session.commit()
+
+        batch = await learning.build_session(session, module, user_id=user_id, limit=2, pool="studied")
+        names = [word.word for word, _ in batch]
+
+    assert names == ["w0", "w1"]

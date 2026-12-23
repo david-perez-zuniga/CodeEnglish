@@ -216,7 +216,12 @@ async def build_session(
                 scoped(
                     select(model, UserWordProgress)
                     .outerjoin(UserWordProgress, _progress_join(model, user_id, module))
-                    .where(UserWordProgress.id.is_(None))
+                    .where(
+                        or_(
+                            UserWordProgress.id.is_(None),
+                            UserWordProgress.attempts == 0,
+                        )
+                    )
                 )
                 .order_by(model.page_number.asc(), model.id.asc())
                 .limit(remaining)
