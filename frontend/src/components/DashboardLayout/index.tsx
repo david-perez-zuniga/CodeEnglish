@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { clearSession, getCurrentUser, subscribeSession, type AuthUser } from '../../utils/auth';
+import { getCurrentUser, logout, subscribeSession, type AuthUser } from '../../utils/auth';
 import { Dumbbell, Gamepad2, GraduationCap, LayoutDashboard, LogOut, User } from 'lucide-react';
 import {
   Avatar,
@@ -39,8 +39,8 @@ export const DashboardLayout = () => {
     });
   }, []);
 
-  const handleLogout = () => {
-    clearSession();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
@@ -78,7 +78,7 @@ export const DashboardLayout = () => {
         </ProfileWidget>
 
         <LogoutWrapper>
-          <LogoutButton type="button" onClick={handleLogout} title="Log Out">
+          <LogoutButton type="button" onClick={() => void handleLogout()} title="Log Out">
             <LogOut />
             <span className="logout-label">Log Out</span>
           </LogoutButton>

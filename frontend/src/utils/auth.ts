@@ -1,3 +1,5 @@
+import { API } from './api';
+
 export interface AuthUser {
   id: number;
   name: string;
@@ -7,10 +9,10 @@ export interface AuthUser {
   username: string;
 }
 
+// La sesión se guarda en cookies HttpOnly que el navegador envía solas; en
+// localStorage sólo queda el usuario público (para el sidebar y el scope de
+// progreso por usuario), nunca tokens.
 export interface AuthSession {
-  access_token: string;
-  token_type: string;
-  expires_in: number;
   user: AuthUser;
 }
 
@@ -33,43 +35,40 @@ export const subscribeSession = (listener: SessionListener): (() => void) => {
   };
 };
 
-// Lee el payload del token (no verifica la firma: eso lo hace el backend;
-// acá sólo sirve para saber si la sesión ya expiró).
-const decodeTokenPayload = (token: string): { exp?: number } | null => {
-  try {
-    const part = token.split('.')[1];
-    if (!part) return null;
-    const normalized = part.replace(/-/g, '+').replace(/_/g, '/');
-    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
-    return JSON.parse(atob(padded)) as { exp?: number };
-  } catch {
-    return null;
-  }
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const parseAuthUser = (value: unknown): AuthUser | null => {
+  if (!isRecord(value)) return null;
+  if (typeof value.id !== 'number' || typeof value.username !== 'string') return null;
+  const username = value.username.trim();
+  if (username === '') return null;
+  return {
+    id: value.id,
+    username,
+    name: typeof value.name === 'string' ? value.name : '',
+    lastname: typeof value.lastname === 'string' ? value.lastname : '',
+    birth_date: typeof value.birth_date === 'string' ? value.birth_date : '',
+    email: typeof value.email === 'string' ? value.email : '',
+  };
 };
 
 export const getSession = (): AuthSession | null => {
   try {
     const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
     if (!raw) return null;
-    const session = JSON.parse(raw) as AuthSession;
-    if (
-      !session?.access_token ||
-      !session.user ||
-      typeof session.user.username !== 'string' ||
-      session.user.username.trim() === ''
-    ) {
-      return null;
-    }
-    const payload = decodeTokenPayload(session.access_token);
-    if (!payload?.exp || payload.exp * 1000 <= Date.now()) return null;
-    return session;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return null;
+    const user = parseAuthUser(parsed.user);
+    if (!user) return null;
+    return { user };
   } catch {
     return null;
   }
 };
 
 export const saveSession = (session: AuthSession): void => {
-  window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+  window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ user: session.user }));
   notifySessionChange();
 };
 
@@ -91,8 +90,70 @@ export const getUserScope = (): string => {
   return username ? username : 'guest';
 };
 
+// Una sola petición de refresh aunque varias respuestas 401 lleguen a la vez.
+let refreshPromise: Promise<AuthUser | null> | null = null;
+
+const requestRefresh = async (): Promise<AuthUser | null> => {
+  try {
+    const response = await fetch(API.auth.refresh, {
+      method: 'POST',
+      credentials: 'include',
+    });
+    if (!response.ok) return null;
+    const payload: unknown = await response.json();
+    const user = isRecord(payload) ? parseAuthUser(payload.user) : null;
+    if (!user) return null;
+    saveSession({ user });
+    return user;
+  } catch {
+    return null;
+  }
+};
+
+export const refreshSession = (): Promise<AuthUser | null> => {
+  if (!refreshPromise) {
+    refreshPromise = requestRefresh().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+};
+
+// Recupera la sesión al cargar la app: prueba /auth/me con las cookies y, si el
+// access token ya venció, renueva con /auth/refresh.
+export const bootstrapSession = async (): Promise<AuthUser | null> => {
+  try {
+    const response = await fetch(API.auth.me, { credentials: 'include' });
+    if (response.ok) {
+      const payload: unknown = await response.json();
+      const user = parseAuthUser(payload);
+      if (user) {
+        saveSession({ user });
+        return user;
+      }
+      return null;
+    }
+    if (response.status === 401) {
+      return await refreshSession();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+// Cierre de sesión: el backend borra las cookies HttpOnly y se limpia el cache local.
+export const logout = async (): Promise<void> => {
+  try {
+    await fetch(API.auth.logout, { method: 'POST', credentials: 'include' });
+  } catch {
+    // Aunque falle la red, la sesión local se limpia igual.
+  }
+  clearSession();
+};
+
 export interface AuthorizedFetchOptions {
-  /** Si es false, un 401 no cierra la sesión ni redirige (ej. contraseña actual incorrecta). */
+  /** Si es false, un 401 no redirige al login (ej. contraseña actual incorrecta). */
   redirectOnUnauthorized?: boolean;
 }
 
@@ -102,20 +163,30 @@ export const authorizedFetch = async (
   options: AuthorizedFetchOptions = {},
 ): Promise<Response> => {
   const { redirectOnUnauthorized = true } = options;
-  const session = getSession();
-  const headers = new Headers(init?.headers);
-  if (session?.access_token) {
-    headers.set('Authorization', `Bearer ${session.access_token}`);
+
+  const doFetch = (): Promise<Response> =>
+    fetch(input, {
+      ...init,
+      credentials: 'include',
+      headers: new Headers(init?.headers),
+    });
+
+  let response = await doFetch();
+  if (response.status !== 401) return response;
+
+  // Access token vencido (15 min): renovar en silencio con la cookie refresh y
+  // reintentar una sola vez la petición original.
+  const refreshed = await refreshSession();
+  if (refreshed) {
+    response = await doFetch();
+    if (response.status !== 401) return response;
   }
 
-  const response = await fetch(input, { ...init, headers });
-
-  if (response.status === 401 && redirectOnUnauthorized) {
-    const hadSession = clearSession();
-    if (hadSession && window.location.pathname !== '/login') {
+  if (redirectOnUnauthorized) {
+    clearSession();
+    if (window.location.pathname !== '/login') {
       window.location.assign('/login');
     }
   }
-
   return response;
 };

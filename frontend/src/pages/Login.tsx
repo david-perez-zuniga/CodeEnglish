@@ -162,6 +162,7 @@ export const Login = () => {
     try {
       const response = await fetch(API.auth.login, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: formData.username.trim(),
@@ -179,7 +180,7 @@ export const Login = () => {
       }
 
       const payload: unknown = await response.json();
-      if (!isRecord(payload) || typeof payload.access_token !== 'string') {
+      if (!isRecord(payload) || typeof payload.expires_in !== 'number') {
         setError('Could not log in. Please try again.');
         return;
       }
@@ -203,12 +204,7 @@ export const Login = () => {
         email: typeof userRecord.email === 'string' ? userRecord.email : '',
       };
 
-      const session: AuthSession = {
-        access_token: payload.access_token,
-        token_type: typeof payload.token_type === 'string' ? payload.token_type : 'bearer',
-        expires_in: typeof payload.expires_in === 'number' ? payload.expires_in : 0,
-        user,
-      };
+      const session: AuthSession = { user };
       saveSession(session);
       navigate('/dashboard');
     } catch {

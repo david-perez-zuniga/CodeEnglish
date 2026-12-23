@@ -1,6 +1,15 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+// Las llamadas relativas /api/* (sesión por cookies, local o túnel) se
+// reenvían al backend local en dev y en preview.
+const apiProxy = {
+  '/api': {
+    target: 'http://127.0.0.1:8000',
+    changeOrigin: true,
+  },
+};
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
@@ -11,13 +20,11 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     allowedHosts: ['.trycloudflare.com'],
-    // Las llamadas relativas /api/* (túnel de Cloudflare o VITE_URL_BACKEND vacío)
-    // se reenvían al backend local.
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-      },
-    },
+    proxy: apiProxy,
+  },
+  preview: {
+    host: '127.0.0.1',
+    port: 4173,
+    proxy: apiProxy,
   },
 })

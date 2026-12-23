@@ -1,20 +1,13 @@
 // Base de las llamadas a la API.
-// - En local usa http://localhost:8000 por defecto (o VITE_URL_BACKEND si está definido).
-// - Si la página se abre desde un host público (ej. túnel de Cloudflare) y
-//   VITE_URL_BACKEND apunta a localhost, se usan URLs relativas /api/* que Vite
-//   proxya al backend local (ver vite.config.ts): así funciona por el túnel sin
-//   CORS ni segundo túnel y sin tocar la configuración local.
+// - Con backend local (o sin VITE_URL_BACKEND) se usan URLs relativas /api/*
+//   que Vite proxya al backend (ver vite.config.ts): así la sesión por cookies
+//   es siempre first-party en localhost, 127.0.0.1 y el túnel de Cloudflare,
+//   sin CORS ni segundo túnel.
 // - Si VITE_URL_BACKEND es una URL pública, se usa tal cual.
 const ENV_BASE = (import.meta.env.VITE_URL_BACKEND ?? '').replace(/\/$/, '');
-const IS_LOCAL_PAGE =
-  typeof window === 'undefined' ||
-  window.location.hostname === 'localhost' ||
-  window.location.hostname === '127.0.0.1';
 const ENV_IS_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(ENV_BASE);
 
-const BASE = ENV_BASE === ''
-  ? (IS_LOCAL_PAGE ? 'http://localhost:8000' : '')
-  : (ENV_IS_LOCAL && !IS_LOCAL_PAGE ? '' : ENV_BASE);
+const BASE = ENV_IS_LOCAL ? '' : ENV_BASE;
 
 export const API = {
   vocabulary: {
@@ -57,6 +50,9 @@ export const API = {
   auth: {
     register: `${BASE}/api/v1/auth/register`,
     login: `${BASE}/api/v1/auth/login`,
+    refresh: `${BASE}/api/v1/auth/refresh`,
+    logout: `${BASE}/api/v1/auth/logout`,
+    me: `${BASE}/api/v1/auth/me`,
   },
   profile: {
     detail: `${BASE}/api/v1/profile`,
