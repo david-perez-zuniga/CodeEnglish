@@ -23,5 +23,6 @@ async def get_final_exam(
     try:
         return await exam.build_exam(conex, user.id)
     except Exception:
+        await conex.rollback()
         logger.exception("Error al armar el examen final de %s", user.id)
         raise HTTPException(status_code=500, detail="Problemas en la petición") from None

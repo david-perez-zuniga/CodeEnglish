@@ -385,3 +385,213 @@ async def test_exam_does_not_repeat_prompts_for_distinct_verbs_with_same_meaning
     prompts = [q["prompt"] for q in result["questions"] if q["module"] == "verbs"]
     assert len(prompts) == 10
     assert len(set(prompts)) == 10
+
+
+async def _seed_large_exam_data(session):
+    """Datos suficientes para dos intentos de examen sin repetir palabras."""
+    session.sync_session.expire_on_commit = False
+    pages = {
+        "vocabulary": Page(page_number=1, module_type="vocabulary", subtitle="Vocabulary"),
+        "regular": Page(page_number=32, module_type="verbs", subtitle="Regular Verbs"),
+        "irregular": Page(page_number=36, module_type="verbs", subtitle="Irregular Verbs"),
+        "synonyms": Page(page_number=46, module_type="synonyms", subtitle="Synonyms"),
+        "sayings": Page(page_number=51, module_type="sayings", subtitle="Sayings"),
+        "countries": Page(page_number=56, module_type="countries", subtitle="Countries & Nationalities"),
+    }
+    session.add_all(pages.values())
+    await session.commit()
+
+    for index in range(45):
+        session.add(
+            Vocabulary(
+                pages_id=pages["vocabulary"].id,
+                page_number=1,
+                word=f"Word{index}",
+                meaning=f"Palabra{index}",
+            )
+        )
+    for index in range(10):
+        session.add(
+            Verb(
+                pages_id=pages["regular"].id,
+                page_number=32,
+                base_form=f"Work{index}",
+                meaning=f"Trabajar{index}",
+                present="",
+                simple_past=f"Worked{index}",
+                present_part="",
+                past_part=f"Worked{index}",
+            )
+        )
+        session.add(
+            Verb(
+                pages_id=pages["irregular"].id,
+                page_number=36,
+                base_form=f"Go{index}",
+                meaning=f"Ser{index}",
+                present="",
+                simple_past=f"Went{index}",
+                present_part=f"Going{index}",
+                past_part=f"Gone{index}",
+            )
+        )
+    for index in range(18):
+        session.add(
+            Synonym(
+                pages_id=pages["synonyms"].id,
+                page_number=46,
+                word=f"WordSyn{index}",
+                synonym=f"Synonym{index}",
+            )
+        )
+    for index in range(14):
+        session.add(
+            Saying(
+                pages_id=pages["sayings"].id,
+                page_number=51,
+                saying=f"Saying {index}",
+                meaning=f"Significado {index}",
+                example=f"Example {index}",
+            )
+        )
+    for index in range(14):
+        session.add(
+            Country(
+                pages_id=pages["countries"].id,
+                page_number=56,
+                country=f"Country{index}",
+                adjective=f"Nationality{index}",
+                person=f"A person{index}",
+            )
+        )
+    await session.commit()
+
+
+async def _attempts_for(session, user_id):
+    from sqlalchemy import select as sa_select
+
+    from app.models.md_ExamAttempt import ExamAttempt
+
+    rows = (
+        await session.execute(
+            sa_select(ExamAttempt).where(ExamAttempt.user_id == user_id).order_by(ExamAttempt.id.asc())
+        )
+    ).scalars().all()
+    return rows
+
+
+MODULES = ("vocabulary", "verbs", "synonyms", "sayings", "countries")
+
+
+async def test_exam_rotates_words_between_attempts_persisted():
+    from sqlalchemy import select as sa_select
+
+    from app.models.md_ExamAttempt import ExamAttempt
+
+    async with TestingSessionLocal() as session:
+        user_id = await _create_user(session, username="examrotate2")
+        await _seed_large_exam_data(session)
+
+        first = await exam.build_exam(session, user_id)
+        second = await exam.build_exam(session, user_id)
+        third = await exam.build_exam(session, user_id)
+
+        rows = (
+            await session.execute(
+                sa_select(ExamAttempt)
+                .where(ExamAttempt.user_id == user_id)
+                .order_by(ExamAttempt.id.asc())
+            )
+        ).scalars().all()
+
+    assert len(rows) == 3
+    used = [row.used_words for row in rows]
+    for module in MODULES:
+        assert len(used[0][module]) > 0
+        # Intento 1 vs intento 2: sin palabras repetidas
+        assert set(used[0][module]).isdisjoint(used[1][module]), module
+        # Intento 2 vs intento 3: sin palabras repetidas
+        assert set(used[1][module]).isdisjoint(used[2][module]), module
+
+    # Los prompts del segundo intento no repiten los del primero
+    for module in MODULES:
+        first_prompts = {q["prompt"] for q in first["questions"] if q["module"] == module}
+        second_prompts = {q["prompt"] for q in second["questions"] if q["module"] == module}
+        third_prompts = {q["prompt"] for q in third["questions"] if q["module"] == module}
+        assert first_prompts.isdisjoint(second_prompts), module
+        assert second_prompts.isdisjoint(third_prompts), module
+
+
+# Usuarios distintos rotan de forma independiente: el primero de B puede repetir los de A
+async def test_exam_rotation_is_per_user():
+    from sqlalchemy import select as sa_select
+
+    from app.models.md_ExamAttempt import ExamAttempt
+
+    async with TestingSessionLocal() as session:
+        user_a = await _create_user(session, username="examrotateA")
+        user_b = await _create_user(session, username="examrotateB")
+        await _seed_large_exam_data(session)
+
+        await exam.build_exam(session, user_a)
+        await exam.build_exam(session, user_b)
+
+        rows = (
+            await session.execute(
+                sa_select(ExamAttempt).order_by(ExamAttempt.id.asc())
+            )
+        ).scalars().all()
+        first_a, first_b = rows[0], rows[1]
+
+    assert first_a.user_id == user_a
+    assert first_b.user_id == user_b
+    # Ambos usuarios tienen su propio intento; el primero de B no excluyó nada de A
+    for module in MODULES:
+        assert len(first_b.used_words[module]) > 0
+        # Puede repetir palabras de A (no hay exclusión entre usuarios); al menos
+        # el intento de B existe y es independiente del de A.
+        assert isinstance(first_a.used_words[module], list)
+
+
+# Si no hay palabras frescas suficientes se completa con las del intento anterior (fallback)
+async def test_exam_rotation_falls_back_when_pool_is_small(monkeypatch):
+    from sqlalchemy import select as sa_select
+
+    from app.models.md_ExamAttempt import ExamAttempt
+
+    async with TestingSessionLocal() as session:
+        session.sync_session.expire_on_commit = False
+        user_id = await _create_user(session, username="examrotatesmall")
+        page = Page(page_number=56, module_type="countries", subtitle="Countries & Nationalities")
+        session.add(page)
+        await session.commit()
+        session.add_all(
+            [
+                Country(
+                    pages_id=page.id,
+                    page_number=56,
+                    country=f"Country{index}",
+                    adjective=f"Nationality{index}",
+                    person=f"A person{index}",
+                )
+                for index in range(6)
+            ]
+        )
+        await session.commit()
+        monkeypatch.setattr(exam.random, "shuffle", lambda _seq: None)
+
+        first = await exam.build_exam(session, user_id)
+        second = await exam.build_exam(session, user_id)
+        rows = (
+            await session.execute(
+                sa_select(ExamAttempt)
+                .where(ExamAttempt.user_id == user_id)
+                .order_by(ExamAttempt.id.asc())
+            )
+        ).scalars().all()
+
+    first_prompts = [q["prompt"] for q in first["questions"] if q["module"] == "countries"]
+    second_prompts = [q["prompt"] for q in second["questions"] if q["module"] == "countries"]
+    assert len(first_prompts) == 6 and len(set(first_prompts)) == 6
+    assert len(second_prompts) == 6 and len(set(second_prompts)) == 6
+    assert set(rows[0].used_words["countries"]) == set(rows[1].used_words["countries"])

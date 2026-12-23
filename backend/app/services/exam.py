@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.md_ExamAttempt import ExamAttempt
 from app.models.md_Pages import Page
 from app.models.md_UserWordProgress import UserWordProgress
 from app.models.md_Verbs import Verb
@@ -65,6 +66,24 @@ def _with_bare_to(answer: str) -> list[str]:
     return answers
 
 
+async def _load_previous_words(session: AsyncSession, user_id: int) -> dict[str, set[int]]:
+    """Ids de palabras usadas en el intento de examen más reciente del usuario."""
+    stmt = (
+        select(ExamAttempt)
+        .where(ExamAttempt.user_id == user_id)
+        .order_by(ExamAttempt.id.desc())
+        .limit(1)
+    )
+    attempt = (await session.execute(stmt)).scalars().first()
+    if attempt is None or not isinstance(attempt.used_words, dict):
+        return {}
+    previous: dict[str, set[int]] = {}
+    for module_name, ids in attempt.used_words.items():
+        if isinstance(ids, list):
+            previous[str(module_name)] = {int(word_id) for word_id in ids}
+    return previous
+
+
 async def _pick_words(
     session: AsyncSession,
     module: learning.LearningModule,
@@ -72,15 +91,22 @@ async def _pick_words(
     count: int,
     exclude_ids: set[int] | None = None,
     exclude_labels: set[str] | None = None,
+    avoid_ids: set[int] | None = None,
 ) -> list[Any]:
-    """Prefiere palabras estudiadas por el usuario y completa con el libro.
+    """Prefiere palabras estudiadas y evita las del intento de examen anterior.
 
-    No repite palabras ya usadas (por id) ni etiquetas repetidas del libro
-    (varios seeds comparten la misma palabra en páginas distintas).
+    Orden de preferencia:
+      1. estudiadas no usadas en el intento anterior
+      2. no estudiadas no usadas en el intento anterior
+      3. estudiadas usadas en el intento anterior (sólo si no alcanza)
+      4. no estudiadas usadas en el intento anterior (sólo si no alcanza)
+    No repite palabras ya usadas en este examen (por id) ni etiquetas repetidas
+    del libro (varios seeds comparten la misma palabra en páginas distintas).
     """
     model = module.model
     excluded_ids = set(exclude_ids or set())
     excluded_labels = set(exclude_labels or set())
+    previous_ids = set(avoid_ids or set())
 
     def label_of(word: Any) -> str:
         return _normalize_label(str(getattr(word, module.word_field)))
@@ -94,36 +120,46 @@ async def _pick_words(
             UserWordProgress.attempts > 0,
         )
     )
-    studied = [
+    studied_all = [
         word
         for word in (await session.execute(studied_stmt)).scalars().all()
         if word.id not in excluded_ids and label_of(word) not in excluded_labels
     ]
-    random.shuffle(studied)
-    studied_ids = {word.id for word in studied}
+    studied_ids = {word.id for word in studied_all}
 
     all_words = (
         await session.execute(select(model).order_by(model.page_number.asc(), model.id.asc()))
     ).scalars().all()
-    rest = [
+    rest_all = [
         word
         for word in all_words
         if word.id not in excluded_ids
         and word.id not in studied_ids
         and label_of(word) not in excluded_labels
     ]
-    random.shuffle(rest)
+
+    pools = [
+        [word for word in studied_all if word.id not in previous_ids],
+        [word for word in rest_all if word.id not in previous_ids],
+        [word for word in studied_all if word.id in previous_ids],
+        [word for word in rest_all if word.id in previous_ids],
+    ]
+    for pool in pools:
+        random.shuffle(pool)
 
     selected: list[Any] = []
     taken_labels: set[str] = set()
-    for word in [*studied, *rest]:
+    for pool in pools:
+        for word in pool:
+            if len(selected) == count:
+                break
+            label = label_of(word)
+            if label in taken_labels:
+                continue
+            taken_labels.add(label)
+            selected.append(word)
         if len(selected) == count:
             break
-        label = label_of(word)
-        if label in taken_labels:
-            continue
-        taken_labels.add(label)
-        selected.append(word)
     return selected
 
 
@@ -201,6 +237,8 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
     verbs_module = learning.get_module("verbs")
     used_ids: dict[str, set[int]] = {}
     used_labels: dict[str, set[str]] = {}
+    picked_ids: dict[str, list[int]] = {}
+    previous_words = await _load_previous_words(session, user_id)
 
     for slot in BLUEPRINT:
         if slot.module == "verbs":
@@ -223,32 +261,40 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
             )
             # El prompt de conjugación es el significado en español: se deduplica
             # por ese texto (dos verbos distintos pueden compartir significado).
+            # Se evitan los verbos del intento anterior mientras haya suficientes.
             used_verb_labels = used_labels.get("verbs", set())
-            studied_rows = [
-                row
-                for row in all_verbs
-                if row[0].id in studied_ids
-                and _normalize_label(row[0].meaning) not in used_verb_labels
-            ]
-            other_rows = [
-                row
-                for row in all_verbs
-                if row[0].id not in studied_ids
-                and _normalize_label(row[0].meaning) not in used_verb_labels
-            ]
-            random.shuffle(studied_rows)
-            random.shuffle(other_rows)
+            previous_verb_ids = previous_words.get("verbs", set())
+
+            def verb_label(row: Any) -> str:
+                return _normalize_label(row[0].meaning)
+
+            verb_pools: list[list[Any]] = []
+            for is_previous in (False, True):
+                for is_studied in (True, False):
+                    pool_rows = [
+                        row
+                        for row in all_verbs
+                        if (row[0].id in previous_verb_ids) == is_previous
+                        and (row[0].id in studied_ids) == is_studied
+                        and verb_label(row) not in used_verb_labels
+                    ]
+                    random.shuffle(pool_rows)
+                    verb_pools.append(pool_rows)
             chosen: list[Any] = []
             taken_verb_labels: set[str] = set(used_verb_labels)
-            for row in [*studied_rows, *other_rows]:
+            for pool in verb_pools:
+                for row in pool:
+                    if len(chosen) == slot.count:
+                        break
+                    label = verb_label(row)
+                    if label in taken_verb_labels:
+                        continue
+                    taken_verb_labels.add(label)
+                    chosen.append(row)
                 if len(chosen) == slot.count:
                     break
-                label = _normalize_label(row[0].meaning)
-                if label in taken_verb_labels:
-                    continue
-                taken_verb_labels.add(label)
-                chosen.append(row)
             used_labels.setdefault("verbs", set()).update(taken_verb_labels - used_verb_labels)
+            picked_ids.setdefault("verbs", []).extend(row[0].id for row in chosen)
             for word, subtitle in chosen:
                 block_questions[slot.block].append(
                     await _conjugation_question(session, word, subtitle or "")
@@ -271,8 +317,10 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
                 mcq_by_module[slot.module],
                 used_ids.get(slot.module),
                 used_labels.get(slot.module),
+                previous_words.get(slot.module),
             )
             used_ids.setdefault(slot.module, set()).update(word.id for word in words)
+            picked_ids.setdefault(slot.module, []).extend(word.id for word in words)
             used_labels.setdefault(slot.module, set()).update(
                 _normalize_label(str(getattr(word, module.word_field))) for word in words
             )
@@ -292,8 +340,10 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
             slot.count,
             used_ids.get(slot.module),
             used_labels.get(slot.module),
+            previous_words.get(slot.module),
         )
         used_ids.setdefault(slot.module, set()).update(word.id for word in words)
+        picked_ids.setdefault(slot.module, []).extend(word.id for word in words)
         used_labels.setdefault(slot.module, set()).update(
             _normalize_label(str(getattr(word, module.word_field))) for word in words
         )
@@ -326,6 +376,15 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
         for item in items:
             questions.append({"number": number, "block": block, **item})
             number += 1
+
+    # Registra las palabras de este intento para rotar en el siguiente examen
+    session.add(
+        ExamAttempt(
+            user_id=user_id,
+            used_words={module_name: sorted(ids) for module_name, ids in picked_ids.items()},
+        )
+    )
+    await session.commit()
 
     return {
         "total": len(questions),
