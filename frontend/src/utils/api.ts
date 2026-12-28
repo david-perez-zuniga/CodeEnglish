@@ -34,6 +34,9 @@ export const API = {
   exam: {
     detail: `${BASE}/api/v1/exam`,
   },
+  audio: {
+    speech: (text: string) => `${BASE}/api/v1/audio/speech?text=${encodeURIComponent(text)}`,
+  },
   learning: {
     progress: (module: string, verbType?: 'regular' | 'irregular') =>
       `${BASE}/api/v1/${module}/progress${verbType ? `?verb_type=${verbType}` : ''}`,

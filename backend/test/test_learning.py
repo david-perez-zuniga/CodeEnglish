@@ -551,6 +551,7 @@ def test_v1_routes_exposed():
         "/api/v1/auth/refresh",
         "/api/v1/auth/logout",
         "/api/v1/auth/me",
+        "/api/v1/audio/speech",
         "/api/v1/profile",
         "/api/v1/profile/username",
         "/api/v1/profile/password",

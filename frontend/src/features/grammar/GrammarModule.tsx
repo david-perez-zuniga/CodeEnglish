@@ -246,7 +246,7 @@ export const GrammarModule = () => {
         <TranslationLevel
           key={`${topic.id}-2`}
           title="Translate into English"
-          instruction="Write the English translation applying the structure of this topic."
+          instruction="Write the English translation applying the structure of this topic. If you fail, the correct answer is shown and the next sentence will be different."
           promptLabel="Spanish sentence"
           inputLabel="Your English translation"
           placeholder="Type the sentence in English..."
@@ -267,7 +267,7 @@ export const GrammarModule = () => {
         <TranslationLevel
           key={`${topic.id}-3`}
           title="Translate into Spanish"
-          instruction="Read the English sentence and write its meaning in Spanish. The reference translation is shown after you answer."
+          instruction="Read the English sentence and write its meaning in Spanish. The reference translation is shown after you answer; if you fail, the next sentence will be different."
           promptLabel="English sentence"
           inputLabel="Your Spanish translation"
           placeholder="Escribe la oración en español..."

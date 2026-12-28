@@ -180,7 +180,7 @@ export const SyntaxCardsLevel = ({
         </S.LevelInstruction>
         {!supported && (
           <S.AudioHint>
-            Pronunciation needs a secure connection (HTTPS or localhost).
+            Audio playback is not available in this browser.
           </S.AudioHint>
         )}
       </S.LevelHeader>
@@ -240,7 +240,7 @@ export const SyntaxCardsLevel = ({
                       title={
                         supported
                           ? 'Play pronunciation'
-                          : 'Pronunciation needs a secure connection (HTTPS or localhost)'
+                          : 'Audio playback is not available in this browser'
                       }
                     >
                       {isSpeaking ? <VolumeX size={18} /> : <Volume2 size={18} />}

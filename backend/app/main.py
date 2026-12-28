@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 import app.models  # noqa: F401  # registra todas las tablas en Base.metadata
+from app.api.routes.rt_audio import router as router_Audio
 from app.api.routes.rt_auth import router as router_Auth
 from app.api.routes.rt_countries import router as router_Country
 from app.api.routes.rt_exam import router as router_Exam
@@ -77,6 +78,7 @@ app.include_router(router_Learning, tags=["learning"])
 app.include_router(router_Auth, tags=["auth"])
 app.include_router(router_Profile, tags=["profile"])
 app.include_router(router_Exam, tags=["exam"])
+app.include_router(router_Audio, tags=["audio"])
 
 
 @app.exception_handler(Exception)

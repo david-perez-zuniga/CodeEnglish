@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { PrimaryButton, SecondaryButton } from '../learning/styles';
+import { removeAfterSuccess, rotateAfterFailure } from './queue';
 import * as S from './styles';
 
 export interface TranslationPromptItem {
@@ -31,14 +32,19 @@ export const TranslationLevel = ({
   items,
   onComplete,
 }: TranslationLevelProps) => {
-  const [index, setIndex] = useState(0);
+  // Cola de oraciones pendientes: al fallar, la oración rota al final para que
+  // la siguiente sea distinta y la fallada vuelva más adelante.
+  const [queue, setQueue] = useState<number[]>(() => items.map((_, index) => index));
   const [input, setInput] = useState('');
   const [submitted, setSubmitted] = useState<{ correct: boolean } | null>(null);
 
-  const item = items[index];
-  if (!item) return null;
+  const currentIndex = queue[0];
+  const item = currentIndex === undefined ? undefined : items[currentIndex];
+  if (!item || currentIndex === undefined) return null;
 
-  const isLast = index === items.length - 1;
+  const mastered = items.length - queue.length;
+  const hasAnotherSentence = queue.length > 1;
+  const isLast = queue.length === 1;
 
   const handleSubmit = () => {
     if (submitted) return;
@@ -47,17 +53,25 @@ export const TranslationLevel = ({
     setSubmitted({ correct: item.validate(value) });
   };
 
-  const handleNext = () => {
-    if (isLast) {
+  const handleSuccessNext = () => {
+    const remaining = removeAfterSuccess(queue);
+    if (remaining.length === 0) {
       onComplete();
       return;
     }
-    setIndex((prev) => prev + 1);
+    setQueue(remaining);
     setInput('');
     setSubmitted(null);
   };
 
-  const handleRetry = () => {
+  const handleFailureNext = () => {
+    if (!hasAnotherSentence) {
+      // No hay otra oración pendiente: se reintenta la misma.
+      setSubmitted(null);
+      return;
+    }
+    setQueue(rotateAfterFailure(queue));
+    setInput('');
     setSubmitted(null);
   };
 
@@ -65,7 +79,7 @@ export const TranslationLevel = ({
     <S.LevelPanel>
       <S.LevelHeader>
         <S.QuestionCounter>
-          Question {index + 1} / {items.length}
+          Correct {mastered} / {items.length}
         </S.QuestionCounter>
         <S.LevelTitle>{title}</S.LevelTitle>
         <S.LevelInstruction>{instruction}</S.LevelInstruction>
@@ -102,7 +116,9 @@ export const TranslationLevel = ({
       {submitted && !submitted.correct && (
         <S.FeedbackError role="alert">
           <XCircle size={18} />
-          Not quite. Compare with the reference answer and try again.
+          {hasAnotherSentence
+            ? 'Not quite. Check the reference answer below; the next sentence will be different.'
+            : 'Not quite. Compare with the reference answer and try again.'}
         </S.FeedbackError>
       )}
       {submitted && (
@@ -113,22 +129,24 @@ export const TranslationLevel = ({
 
       <S.ActionsRow>
         {!submitted && (
-          <PrimaryButton
-            type="button"
-            onClick={handleSubmit}
-            disabled={input.trim() === ''}
-          >
+          <PrimaryButton type="button" onClick={handleSubmit} disabled={input.trim() === ''}>
             Check answer
           </PrimaryButton>
         )}
-        {submitted && !submitted.correct && (
-          <SecondaryButton type="button" onClick={handleRetry}>
+        {submitted && !submitted.correct && hasAnotherSentence && (
+          <PrimaryButton type="button" onClick={handleFailureNext}>
+            Next sentence
+            <ArrowRight size={16} />
+          </PrimaryButton>
+        )}
+        {submitted && !submitted.correct && !hasAnotherSentence && (
+          <SecondaryButton type="button" onClick={() => setSubmitted(null)}>
             <RotateCcw size={16} />
             Try again
           </SecondaryButton>
         )}
         {submitted?.correct && (
-          <PrimaryButton type="button" onClick={handleNext}>
+          <PrimaryButton type="button" onClick={handleSuccessNext}>
             {isLast ? 'Complete level' : 'Next question'}
             <ArrowRight size={16} />
           </PrimaryButton>

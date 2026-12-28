@@ -17,6 +17,8 @@ const data = await server.ssrLoadModule('/src/features/grammar/data/index.ts');
 const validate = await server.ssrLoadModule('/src/features/grammar/validate.ts');
 const progress = await server.ssrLoadModule('/src/features/grammar/progress.ts');
 const roadmapConfig = await server.ssrLoadModule('/src/features/learning/roadmapConfig.ts');
+const queue = await server.ssrLoadModule('/src/features/grammar/queue.ts');
+const apiModule = await server.ssrLoadModule('/src/utils/api.ts');
 
 test('11 temas en orden de dificultad con contenido para los 4 niveles', () => {
   const topics = data.GRAMMAR_TOPICS;
@@ -255,6 +257,26 @@ test('Roadmap: Grammar ya no es Coming Soon y navega al módulo', () => {
   assert.equal(step.kind, 'grammar');
   assert.equal(step.targetPath, '/dashboard/grammar');
   assert.ok(roadmapConfig.ROADMAP_STEPS.every((entry) => entry.kind !== 'comingSoon'));
+});
+
+test('Práctica de traducción: al fallar se rota la oración y la fallada vuelve al final', () => {
+  const initial = [0, 1, 2, 3];
+  const afterFailure = queue.rotateAfterFailure(initial);
+  assert.deepEqual(afterFailure, [1, 2, 3, 0]);
+  assert.notEqual(afterFailure[0], initial[0]);
+  assert.equal(afterFailure[afterFailure.length - 1], initial[0]);
+
+  // Con una sola oración pendiente no hay otra distinta para mostrar
+  assert.deepEqual(queue.rotateAfterFailure([2]), [2]);
+
+  // Al acertar, la oración sale de la cola (queda dominada)
+  assert.deepEqual(queue.removeAfterSuccess([1, 2, 3, 0]), [2, 3, 0]);
+  assert.deepEqual(queue.removeAfterSuccess([0]), []);
+  assert.deepEqual(queue.removeAfterSuccess(queue.removeAfterSuccess([0, 1])), []);
+});
+
+test('API de audio: apunta al endpoint de pronunciación con el texto codificado', () => {
+  assert.match(apiModule.API.audio.speech('Hello world'), /\/api\/v1\/audio\/speech\?text=Hello%20world$/);
 });
 
 await server.close();

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { API } from '../utils/api';
+import { authorizedFetch } from '../utils/auth';
 
 // Los verbos llegan como "(to) go": se quita el prefijo antes de pronunciar.
 const LEADING_TO_PATTERN = /^\(to\)\s*/i;
@@ -21,10 +23,15 @@ const cleanText = (text: string): string => {
   return firstAlternative.trim();
 };
 
+const canUseRecordedAudio = (): boolean =>
+  typeof Audio !== 'undefined' &&
+  typeof URL !== 'undefined' &&
+  typeof URL.createObjectURL === 'function' &&
+  typeof fetch === 'function';
+
 // Voces candidatas en orden de preferencia: inglés de EE.UU. local, inglés de
 // EE.UU. (p. ej. voces remotas de Chrome), otro inglés y por último ninguna voz
 // explícita (el navegador usa la voz por defecto con lang="en-US").
-// Se prueban acotadas para no encadenar reintentos eternos.
 const getVoiceCandidates = (synthesis: SpeechSynthesis): (SpeechSynthesisVoice | null)[] => {
   const voices = synthesis.getVoices();
   const english = voices.filter((voice) => voice.lang?.toLowerCase().startsWith('en'));
@@ -38,8 +45,6 @@ const getVoiceCandidates = (synthesis: SpeechSynthesis): (SpeechSynthesisVoice |
   enUs.filter((voice) => !voice.localService).forEach(add);
   otherEnglish.filter((voice) => voice.localService).forEach(add);
   otherEnglish.filter((voice) => !voice.localService).forEach(add);
-  // Se acota la lista y se garantiza que la voz por defecto (null) sea la última
-  // sin duplicarla cuando hay muy pocas voces.
   const bounded = candidates.slice(0, MAX_VOICE_ATTEMPTS - 1);
   bounded.push(null);
   return bounded;
@@ -51,6 +56,8 @@ export const useSpeech = () => {
   const attemptRef = useRef(0);
   const startTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const speakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
 
   const clearTimers = useCallback(() => {
@@ -64,12 +71,30 @@ export const useSpeech = () => {
     }
   }, []);
 
+  const releaseAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.onplay = null;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current !== null) {
+      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(audioUrlRef.current);
+      }
+      audioUrlRef.current = null;
+    }
+  }, []);
+
   const stopSpeaking = useCallback(() => {
     clearTimers();
     attemptRef.current += 1;
     if (synthesis) synthesis.cancel();
+    releaseAudio();
     if (mountedRef.current) setIsSpeaking(false);
-  }, [clearTimers, synthesis]);
+  }, [clearTimers, synthesis, releaseAudio]);
 
   const cancel = useCallback(() => {
     stopSpeaking();
@@ -82,6 +107,7 @@ export const useSpeech = () => {
     if (!synthesis) {
       return () => {
         mountedRef.current = false;
+        releaseAudio();
       };
     }
 
@@ -95,26 +121,79 @@ export const useSpeech = () => {
     return () => {
       mountedRef.current = false;
       clearTimers();
+      releaseAudio();
       synthesis.removeEventListener('voiceschanged', handleVoicesChanged);
       synthesis.cancel();
     };
-  }, [synthesis, clearTimers]);
+  }, [synthesis, clearTimers, releaseAudio]);
 
   const speak = useCallback(
     (text: string) => {
-      if (!synthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
       const spoken = cleanText(text);
       if (spoken.length === 0) return;
 
       clearTimers();
       const attemptId = attemptRef.current + 1;
       attemptRef.current = attemptId;
+      releaseAudio();
       if (mountedRef.current) setIsSpeaking(false);
 
-      const runCandidate = (candidates: (SpeechSynthesisVoice | null)[], index: number): void => {
+      const finish = (): void => {
+        if (attemptRef.current === attemptId && mountedRef.current) setIsSpeaking(false);
+      };
+
+      // Respaldo: audio WAV en inglés generado por el backend (funciona aunque
+      // el navegador no tenga voces o el motor de voz del sistema falle).
+      const playRecorded = async (): Promise<void> => {
+        if (attemptRef.current !== attemptId) return;
+        if (!canUseRecordedAudio()) {
+          finish();
+          return;
+        }
+        try {
+          const response = await authorizedFetch(API.audio.speech(spoken));
+          if (attemptRef.current !== attemptId) return;
+          if (!response.ok) {
+            finish();
+            return;
+          }
+          const blob = await response.blob();
+          if (attemptRef.current !== attemptId || blob.size === 0) {
+            finish();
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          audioUrlRef.current = url;
+          const audio = new Audio(url);
+          audioRef.current = audio;
+          const done = (): void => {
+            if (audioRef.current === audio) releaseAudio();
+            finish();
+          };
+          audio.onplay = () => {
+            if (attemptRef.current === attemptId && mountedRef.current) setIsSpeaking(true);
+          };
+          audio.onended = done;
+          audio.onerror = done;
+          if (synthesis) synthesis.cancel();
+          await audio.play();
+        } catch {
+          finish();
+        }
+      };
+
+      if (!synthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+        void playRecorded();
+        return;
+      }
+
+      const candidates = getVoiceCandidates(synthesis);
+
+      const runCandidate = (index: number): void => {
         if (attemptRef.current !== attemptId) return;
         if (index >= candidates.length) {
-          if (mountedRef.current) setIsSpeaking(false);
+          finish();
+          void playRecorded();
           return;
         }
 
@@ -134,11 +213,11 @@ export const useSpeech = () => {
           }
         };
 
-        const finish = (): void => {
+        const finishCandidate = (): void => {
           if (!isActive()) return;
           clearStartTimer();
           started = false;
-          if (mountedRef.current) setIsSpeaking(false);
+          finish();
         };
 
         utterance.onstart = () => {
@@ -148,18 +227,23 @@ export const useSpeech = () => {
           if (mountedRef.current) setIsSpeaking(true);
         };
         utterance.onend = () => {
-          finish();
+          finishCandidate();
         };
         utterance.onerror = () => {
           if (!isActive()) return;
           clearStartTimer();
-          // Si nunca arrancó (voz rota o motor mudo), probar la siguiente voz.
-          if (!started && index + 1 < candidates.length) {
+          // Si nunca arrancó (voz rota o motor mudo), siguiente voz o audio grabado.
+          if (!started) {
             if (mountedRef.current) setIsSpeaking(false);
-            runCandidate(candidates, index + 1);
+            if (index + 1 < candidates.length) {
+              runCandidate(index + 1);
+            } else {
+              finish();
+              void playRecorded();
+            }
             return;
           }
-          finish();
+          finishCandidate();
         };
 
         // Algunas voces no disparan ni onstart ni onerror: reintento acotado.
@@ -168,9 +252,10 @@ export const useSpeech = () => {
           startTimerRef.current = null;
           synthesis.cancel();
           if (index + 1 < candidates.length) {
-            runCandidate(candidates, index + 1);
-          } else if (mountedRef.current) {
-            setIsSpeaking(false);
+            runCandidate(index + 1);
+          } else {
+            finish();
+            void playRecorded();
           }
         }, START_TIMEOUT_MS);
 
@@ -178,7 +263,6 @@ export const useSpeech = () => {
         synthesis.speak(utterance);
       };
 
-      const candidates = getVoiceCandidates(synthesis);
       // No cancelar de forma síncrona cuando no hay nada hablando: en Chrome
       // cancel()+speak() en el mismo tick puede descartar la locución nueva.
       if (synthesis.speaking || synthesis.pending) {
@@ -187,21 +271,23 @@ export const useSpeech = () => {
           speakTimerRef.current = null;
           if (attemptRef.current !== attemptId) return;
           if (synthesis.paused) synthesis.resume();
-          runCandidate(candidates, 0);
+          runCandidate(0);
         }, 0);
         return;
       }
 
       if (synthesis.paused) synthesis.resume();
-      runCandidate(candidates, 0);
+      runCandidate(0);
     },
-    [synthesis, clearTimers],
+    [synthesis, clearTimers, releaseAudio],
   );
+
+  const browserSpeechAvailable = synthesis !== null && typeof SpeechSynthesisUtterance !== 'undefined';
 
   return {
     speak,
     cancel,
     isSpeaking,
-    supported: synthesis !== null && typeof SpeechSynthesisUtterance !== 'undefined',
+    supported: browserSpeechAvailable || canUseRecordedAudio(),
   };
 };

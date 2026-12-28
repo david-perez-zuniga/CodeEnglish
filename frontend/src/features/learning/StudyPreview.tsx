@@ -182,14 +182,14 @@ export const StudyPreview = ({
                 aria-pressed={isSpeaking}
                 aria-label={
                   !supported
-                    ? 'Pronunciation needs HTTPS or localhost'
+                    ? 'Audio playback is not available in this browser'
                     : isSpeaking
                       ? 'Stop pronunciation'
                       : 'Play pronunciation'
                 }
                 title={
                   !supported
-                    ? 'Pronunciation needs a secure connection (HTTPS or localhost)'
+                    ? 'Audio playback is not available in this browser'
                     : isSpeaking
                       ? 'Stop pronunciation'
                       : 'Play pronunciation'
@@ -203,7 +203,7 @@ export const StudyPreview = ({
 
               {!supported && (
                 <UnsupportedHint>
-                  Pronunciation needs a secure connection (HTTPS or localhost).
+                  Audio playback is not available in this browser.
                 </UnsupportedHint>
               )}
 
