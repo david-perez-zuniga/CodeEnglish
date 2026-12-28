@@ -50,6 +50,7 @@ import {
   subscribeSession,
   type AuthUser,
 } from '../../utils/auth';
+import { GrammarProgressCard } from './GrammarProgressCard';
 import {
   Avatar,
   EmptyState,
@@ -484,7 +485,8 @@ export const Profile = () => {
           <Section>
             <SectionTitle>Module Progress</SectionTitle>
             <SectionSubtitle>
-              Words mastered and in progress across all six learning modules.
+              Words mastered and in progress across the six learning modules, plus your
+              Grammar progress.
             </SectionSubtitle>
 
             {status === 'ready' && profile ? (
@@ -508,6 +510,7 @@ export const Profile = () => {
                     </ModuleCard>
                   );
                 })}
+                <GrammarProgressCard />
               </ModuleGrid>
             ) : (
               <StatusText>

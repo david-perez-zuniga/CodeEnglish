@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 
 globalThis.window = { location: { hostname: 'localhost' } };
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
-const { isAnswerCorrect, normalizeAnswer, gradeExam } = await server.ssrLoadModule('/src/features/exam/grade.ts');
+const { isAnswerCorrect, normalizeAnswer, gradeExam, getModuleLabel } = await server.ssrLoadModule('/src/features/exam/grade.ts');
 
 test('normalización: mayúsculas, acentos, espacios y prefijo (to)', () => {
   assert.equal(normalizeAnswer('  (to) PLAY  '), 'play');
@@ -100,6 +100,37 @@ test('nota: 39/50 no aprueba, 40/50 aprueba; módulos flojos < 80% y revisión d
     assert.deepEqual(numbers, questions.map((question) => question.number));
     assert.equal(new Set(numbers).size, 50);
   }
+});
+
+test('gramática: etiqueta Grammar y desglose por módulo en el examen', () => {
+  assert.equal(getModuleLabel('grammar'), 'Grammar');
+
+  const questions = [
+    {
+      number: 1, block: 1, module: 'grammar', kind: 'multiple_choice',
+      prompt: 'Choose the correct sentence (Present Perfect).', prompt_label: 'Grammar · Basic',
+      options: ['I have lived here for five years.', 'I have live here for five years.', 'I has lived here for five years.', 'I lived here since five years.'],
+      answers: ['I have lived here for five years.'], correct_display: 'I have lived here for five years.',
+    },
+    {
+      number: 2, block: 1, module: 'grammar', kind: 'multiple_choice',
+      prompt: "Complete the sentence: 'They ___ the meeting until next week.'", prompt_label: 'Grammar · Advanced',
+      options: ['put off', 'put on', 'turn off', 'look for'], answers: ['put off'], correct_display: 'put off',
+    },
+  ];
+  const exam = { total: 2, pass_score: 2, sections: [], questions };
+  const result = gradeExam(exam, {
+    1: { kind: 'multiple_choice', option: 'I have lived here for five years.' },
+    2: { kind: 'multiple_choice', option: 'put on' },
+  });
+  const grammar = result.modules.find((module) => module.module === 'grammar');
+  assert.equal(grammar.label, 'Grammar');
+  assert.equal(grammar.correct, 1);
+  assert.equal(grammar.total, 2);
+  assert.equal(grammar.weak, true); // 1/2 = 50% < 80%
+  assert.equal(result.correctAnswers.length, 1);
+  assert.equal(result.failed.length, 1);
+  assert.equal(result.failed[0].question.module, 'grammar');
 });
 
 await server.close();

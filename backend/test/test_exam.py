@@ -138,11 +138,12 @@ async def test_exam_blueprint_and_distribution():
     for question in questions:
         by_module[question["module"]] = by_module.get(question["module"], 0) + 1
     assert by_module == {
-        "vocabulary": 20,
+        "vocabulary": 16,
         "verbs": 10,
         "synonyms": 8,
         "sayings": 6,
         "countries": 6,
+        "grammar": 4,
     }
 
     for question in questions:
@@ -170,9 +171,18 @@ async def test_exam_blueprint_and_distribution():
                 assert field["answers"]
 
     # Sin palabras repetidas en un mismo módulo
-    for module in ("vocabulary", "synonyms", "countries", "sayings", "verbs"):
+    for module in ("vocabulary", "synonyms", "countries", "sayings", "verbs", "grammar"):
         prompts = [q["prompt"] for q in questions if q["module"] == module]
         assert len(prompts) == len(set(prompts))
+
+    # Gramática: 1 básica, 1 intermedia y 2 avanzadas en el bloque 1
+    grammar = [q for q in questions if q["module"] == "grammar"]
+    assert len(grammar) == 4
+    assert all(q["block"] == 1 and q["kind"] == "multiple_choice" for q in grammar)
+    labels = [q["prompt_label"] for q in grammar]
+    assert sum("Grammar · Basic" in label for label in labels) == 1
+    assert sum("Grammar · Intermediate" in label for label in labels) == 1
+    assert sum("Grammar · Advanced" in label for label in labels) == 2
 
 
 def block_has_question(question, block, minimum_kind=True):
@@ -197,7 +207,8 @@ async def test_exam_prefers_studied_words():
 
     vocab_questions = [q for q in result["questions"] if q["module"] == "vocabulary"]
     prompts = {q["prompt"] for q in vocab_questions}
-    assert prompts == studied_prompts
+    assert len(vocab_questions) == 16
+    assert prompts <= studied_prompts
 
 
 # HTTP: el examen exige sesión y devuelve 50 preguntas
@@ -595,3 +606,30 @@ async def test_exam_rotation_falls_back_when_pool_is_small(monkeypatch):
     assert len(first_prompts) == 6 and len(set(first_prompts)) == 6
     assert len(second_prompts) == 6 and len(set(second_prompts)) == 6
     assert set(rows[0].used_words["countries"]) == set(rows[1].used_words["countries"])
+
+
+# Cada intento incluye gramática variada: 1 básica, 1 intermedia y 2 avanzadas
+async def test_exam_grammar_questions_are_always_one_basic_one_intermediate_two_advanced():
+    async with TestingSessionLocal() as session:
+        user_id = await _create_user(session, username="examgrammar")
+        await _seed_exam_data(session)
+
+        seen_prompts: set[str] = set()
+        for _ in range(5):
+            result = await exam.build_exam(session, user_id)
+            grammar = [q for q in result["questions"] if q["module"] == "grammar"]
+            assert len(grammar) == 4
+            assert sum("· Basic" in q["prompt_label"] for q in grammar) == 1
+            assert sum("· Intermediate" in q["prompt_label"] for q in grammar) == 1
+            assert sum("· Advanced" in q["prompt_label"] for q in grammar) == 2
+            assert len({q["prompt"] for q in grammar}) == 4
+            for question in grammar:
+                assert question["block"] == 1
+                assert question["kind"] == "multiple_choice"
+                options = question["options"]
+                assert len(options) == 4 and len(set(options)) == 4
+                assert question["answers"][0] in options
+                assert question["correct_display"] == question["answers"][0]
+                seen_prompts.add(question["prompt"])
+    # Con 5 intentos sale más de una pregunta distinta del banco
+    assert len(seen_prompts) > 4

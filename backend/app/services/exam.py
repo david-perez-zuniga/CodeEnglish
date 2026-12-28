@@ -11,12 +11,13 @@ from app.models.md_Pages import Page
 from app.models.md_UserWordProgress import UserWordProgress
 from app.models.md_Verbs import Verb
 from app.services import learning
+from app.services.grammar_exam import build_grammar_exam_questions
 
 EXAM_TOTAL = 50
 PASS_SCORE = 40
 
 # Reparto equilibrado por módulo:
-#   Vocabulary 20 (40%) | Verbs 10 (20%) | Synonyms 8 (16%) | Sayings 6 (12%) | Countries 6 (12%)
+#   Vocabulary 16 | Verbs 10 | Synonyms 8 | Sayings 6 | Countries 6 | Grammar 4
 # Y en 3 bloques consecutivos (20 reconocimiento / 15 escritura / 15 dominio).
 SECTIONS: list[dict[str, str | int]] = [
     {"block": 1, "title": "Recognition", "description": "Multiple choice (flashcards)", "questions": 20},
@@ -35,10 +36,11 @@ class ExamSlot:
 
 
 BLUEPRINT: list[ExamSlot] = [
-    ExamSlot("vocabulary", 1, "multiple_choice", 13, "Vocabulary · choose the translation"),
+    ExamSlot("vocabulary", 1, "multiple_choice", 9, "Vocabulary · choose the translation"),
     ExamSlot("synonyms", 1, "multiple_choice", 3, "Synonyms · choose the synonym"),
     ExamSlot("countries", 1, "multiple_choice", 3, "Countries · choose the nationality"),
     ExamSlot("sayings", 1, "multiple_choice", 1, "Sayings · choose the meaning"),
+    ExamSlot("grammar", 1, "multiple_choice", 4, "Grammar · choose the correct sentence"),
     ExamSlot("vocabulary", 2, "writing", 7, "English → Spanish"),
     ExamSlot("synonyms", 2, "writing", 5, "Word → Synonym"),
     ExamSlot("countries", 2, "writing", 3, "Country → Nationality"),
@@ -301,11 +303,15 @@ async def build_exam(session: AsyncSession, user_id: int) -> dict[str, Any]:
                 )
             continue
 
+        if slot.module == "grammar":
+            block_questions[slot.block].extend(build_grammar_exam_questions())
+            continue
+
         module = learning.get_module(slot.module)
         if slot.block == 1:
             # Un bloque MCQ por módulo: se piden todas juntas para no repetir palabra
             mcq_by_module = {
-                "vocabulary": 13,
+                "vocabulary": 9,
                 "synonyms": 3,
                 "countries": 3,
                 "sayings": 1,

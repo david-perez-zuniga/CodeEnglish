@@ -5,6 +5,14 @@ import { Dumbbell, Gamepad2, GraduationCap, LayoutDashboard, LogOut, User } from
 import {
   Avatar,
   DesktopLogo,
+  DialogActions,
+  DialogCancelButton,
+  DialogCard,
+  DialogConfirmButton,
+  DialogIcon,
+  DialogOverlay,
+  DialogText,
+  DialogTitle,
   LayoutRoot,
   LogoArea,
   LogoutButton,
@@ -28,6 +36,7 @@ const navItems = [
 export const DashboardLayout = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<AuthUser | null>(() => getCurrentUser());
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const displayName = user?.username?.trim() || 'Account';
   const fullName = [user?.name, user?.lastname]
     .filter((part): part is string => typeof part === 'string' && part.trim() !== '')
@@ -39,7 +48,17 @@ export const DashboardLayout = () => {
     });
   }, []);
 
+  useEffect(() => {
+    if (!logoutOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLogoutOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [logoutOpen]);
+
   const handleLogout = async () => {
+    setLogoutOpen(false);
     await logout();
     navigate('/');
   };
@@ -78,7 +97,7 @@ export const DashboardLayout = () => {
         </ProfileWidget>
 
         <LogoutWrapper>
-          <LogoutButton type="button" onClick={() => void handleLogout()} title="Log Out">
+          <LogoutButton type="button" onClick={() => setLogoutOpen(true)} title="Log Out">
             <LogOut />
             <span className="logout-label">Log Out</span>
           </LogoutButton>
@@ -88,6 +107,35 @@ export const DashboardLayout = () => {
       <MainArea>
         <Outlet />
       </MainArea>
+
+      {logoutOpen && (
+        <DialogOverlay role="presentation" onClick={() => setLogoutOpen(false)}>
+          <DialogCard
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <DialogIcon>
+              <LogOut size={24} />
+            </DialogIcon>
+            <DialogTitle id="logout-dialog-title">Log out?</DialogTitle>
+            <DialogText>Are you sure you want to log out of CodeEnglish?</DialogText>
+            <DialogActions>
+              <DialogCancelButton
+                type="button"
+                autoFocus
+                onClick={() => setLogoutOpen(false)}
+              >
+                Cancel
+              </DialogCancelButton>
+              <DialogConfirmButton type="button" onClick={() => void handleLogout()}>
+                Log out
+              </DialogConfirmButton>
+            </DialogActions>
+          </DialogCard>
+        </DialogOverlay>
+      )}
     </LayoutRoot>
   );
 };

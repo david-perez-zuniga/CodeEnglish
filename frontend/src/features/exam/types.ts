@@ -1,4 +1,4 @@
-export type ExamModule = 'vocabulary' | 'verbs' | 'synonyms' | 'sayings' | 'countries';
+export type ExamModule = 'vocabulary' | 'verbs' | 'synonyms' | 'sayings' | 'countries' | 'grammar';
 
 export type ExamQuestionKind = 'multiple_choice' | 'writing' | 'conjugation' | 'saying_meaning';
 

@@ -15,6 +15,7 @@ const MODULE_ORDER = [
   'synonyms',
   'sayings',
   'countries',
+  'grammar',
 ] as const;
 
 const MODULE_LABELS: Record<string, string> = {
@@ -23,6 +24,7 @@ const MODULE_LABELS: Record<string, string> = {
   synonyms: 'Synonyms',
   sayings: 'Sayings',
   countries: 'Countries',
+  grammar: 'Grammar',
 };
 
 export const getModuleLabel = (module: string): string => MODULE_LABELS[module] ?? module;

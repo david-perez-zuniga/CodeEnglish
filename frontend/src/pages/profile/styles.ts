@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { Link } from 'react-router-dom';
 import { fadeIn } from '../../components/StudyShared';
 
 export const PageContent = styled.div`
@@ -324,4 +325,75 @@ export const StateMessage = styled.p`
   margin: 0.5rem 0 0;
   color: rgba(255, 255, 255, 0.65);
   font-size: 0.95rem;
+`;
+
+
+export const GrammarBarTrack = styled.div`
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+`;
+
+export const GrammarBarFill = styled.div<{ $percentage: number }>`
+  width: ${({ $percentage }) => `${Math.min(100, Math.max(0, $percentage))}%`};
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6366f1, #a855f7);
+  box-shadow: 0 0 14px -2px rgba(168, 85, 247, 0.9);
+  transition: width 0.4s ease;
+`;
+
+export const GrammarStatsRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.65);
+`;
+
+export const GrammarStatHighlight = styled.strong`
+  color: #c084fc;
+  font-weight: 800;
+`;
+
+export const DifficultyStats = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+`;
+
+export const DifficultyPill = styled.span<{ $done: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: ${({ $done }) => ($done ? '#6ee7b7' : 'rgba(255, 255, 255, 0.7)')};
+  background: ${({ $done }) =>
+    $done ? 'rgba(52, 211, 153, 0.12)' : 'rgba(168, 85, 247, 0.12)'};
+  border: 1px solid
+    ${({ $done }) => ($done ? 'rgba(52, 211, 153, 0.35)' : 'rgba(168, 85, 247, 0.25)')};
+`;
+
+export const GrammarOpenLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #c084fc;
+  text-decoration: none;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: white;
+    transform: translateX(2px);
+  }
 `;

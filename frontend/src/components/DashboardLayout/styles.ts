@@ -1,4 +1,4 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { Link, NavLink } from 'react-router-dom';
 
 export const LayoutRoot = styled.div`
@@ -338,4 +338,108 @@ export const MainArea = styled.main`
   &::-webkit-scrollbar { display: none; }
   -ms-overflow-style: none;
   scrollbar-width: none;
+`;
+
+
+const dialogFadeIn = keyframes`
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+`;
+
+export const DialogOverlay = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(5, 5, 12, 0.72);
+  backdrop-filter: blur(6px);
+`;
+
+export const DialogCard = styled.div`
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.7rem;
+  padding: 1.85rem 1.5rem;
+  border-radius: 22px;
+  background: #15151f;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  box-shadow: 0 24px 60px -20px rgba(168, 85, 247, 0.6);
+  animation: ${dialogFadeIn} 0.2s ease-out;
+`;
+
+export const DialogIcon = styled.div`
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+`;
+
+export const DialogTitle = styled.h2`
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: white;
+`;
+
+export const DialogText = styled.p`
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.65);
+`;
+
+export const DialogActions = styled.div`
+  display: flex;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 0.6rem;
+`;
+
+export const DialogCancelButton = styled.button`
+  flex: 1;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: rgba(168, 85, 247, 0.15);
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  color: #c084fc;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(168, 85, 247, 0.28);
+    color: white;
+  }
+`;
+
+export const DialogConfirmButton = styled.button`
+  flex: 1;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #f43f5e, #e11d48);
+  color: white;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px -8px rgba(244, 63, 94, 0.85);
+  transition: all 0.2s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px -8px rgba(244, 63, 94, 0.95);
+  }
 `;
