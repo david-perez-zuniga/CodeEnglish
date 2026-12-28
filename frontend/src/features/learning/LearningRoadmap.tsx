@@ -19,6 +19,7 @@ import {
   TopBar,
 } from '../../components/StudyShared';
 import type { LearningWord, ModuleProgress } from '../../types/learning';
+import type { GrammarSummary } from '../grammar/progress';
 import { PracticeGate } from './PracticeGate';
 import { ROADMAP_PHASES, type RoadmapStep } from './roadmapConfig';
 import { StudyPreview } from './StudyPreview';
@@ -104,9 +105,45 @@ const StepProgressBar = ({
   );
 };
 
+const GrammarProgressBar = ({
+  summary,
+  stepTitle,
+}: {
+  summary: GrammarSummary;
+  stepTitle: string;
+}) => {
+  const levelPercentage =
+    summary.totalLevels > 0 ? (summary.levelsCompleted / summary.totalLevels) * 100 : 0;
+  const topicPercentage =
+    summary.totalTopics > 0 ? (summary.topicsCompleted / summary.totalTopics) * 100 : 0;
+
+  return (
+    <StepProgress>
+      <StepProgressHeader>
+        <StepProgressText>
+          {summary.topicsCompleted} / {summary.totalTopics} topics
+        </StepProgressText>
+        <StepMastered>
+          {summary.levelsCompleted} / {summary.totalLevels} levels
+        </StepMastered>
+      </StepProgressHeader>
+      <StepProgressTrack
+        role="progressbar"
+        aria-label={`${stepTitle} progress`}
+        aria-valuemin={0}
+        aria-valuemax={Math.max(summary.totalLevels, 1)}
+        aria-valuenow={summary.levelsCompleted}
+      >
+        <StepProgressPracticedFill $percentage={levelPercentage} />
+        <StepProgressMasteredFill $percentage={topicPercentage} />
+      </StepProgressTrack>
+    </StepProgress>
+  );
+};
+
 export const LearningRoadmap = () => {
   const navigate = useNavigate();
-  const { stepStates, moduleProgress, refetchProgress, markInProgress, markCompleted } =
+  const { stepStates, moduleProgress, grammarSummary, refetchProgress, markInProgress, markCompleted } =
     useRoadmapProgress();
   const [view, setView] = useState<RoadmapView>('roadmap');
   const [activeStep, setActiveStep] = useState<RoadmapStep | null>(null);
@@ -131,6 +168,12 @@ export const LearningRoadmap = () => {
       // El reto final cuenta como completado al abrir el arcade.
       markCompleted(step.id);
       navigate(step.targetPath ?? '/dashboard/games');
+      return;
+    }
+
+    if (step.kind === 'grammar') {
+      markInProgress(step.id);
+      navigate(step.targetPath ?? '/dashboard/grammar');
       return;
     }
 
@@ -240,6 +283,12 @@ export const LearningRoadmap = () => {
                             </StepTitleRow>
                             <StepDescription>{step.description}</StepDescription>
                             {progress && <StepProgressBar progress={progress} stepTitle={step.title} />}
+                            {step.kind === 'grammar' && grammarSummary && (
+                              <GrammarProgressBar
+                                summary={grammarSummary}
+                                stepTitle={step.title}
+                              />
+                            )}
                           </StepBody>
                           <StepIcon $state={state}>
                             <StepStateIcon step={step} state={state} />

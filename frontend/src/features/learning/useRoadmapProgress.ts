@@ -3,6 +3,12 @@ import type { LearningModuleName, ModuleProgress } from '../../types/learning';
 import { API } from '../../utils/api';
 import { authorizedFetch, getSession, subscribeSession } from '../../utils/auth';
 import {
+  getGrammarSummary,
+  readGrammarProgress,
+  subscribeGrammarProgress,
+  type GrammarSummary,
+} from '../grammar/progress';
+import {
   PASS_RATIO,
   ROADMAP_STEPS,
   getRoadmapStorageKey,
@@ -103,6 +109,7 @@ const writeProgress = (data: RoadmapProgressData): void => {
 export const computeStepStates = (
   data: RoadmapProgressData,
   moduleProgress: RoadmapModuleProgress = {},
+  grammarSummary?: GrammarSummary,
 ): RoadmapStepStates => {
   const states: RoadmapStepStates = {};
   let previousAvailablePassed = true;
@@ -126,6 +133,25 @@ export const computeStepStates = (
         states[step.id] = 'unlocked';
       }
       previousAvailablePassed = gatePassed;
+      continue;
+    }
+
+    if (step.kind === 'grammar') {
+      const fullyDone =
+        grammarSummary !== undefined &&
+        grammarSummary.totalTopics > 0 &&
+        grammarSummary.topicsCompleted >= grammarSummary.totalTopics;
+      const hasSome = grammarSummary !== undefined && grammarSummary.levelsCompleted > 0;
+      if (fullyDone) {
+        states[step.id] = 'completed';
+      } else if (!previousAvailablePassed) {
+        states[step.id] = 'locked';
+      } else if (saved?.status === 'in_progress' || hasSome) {
+        states[step.id] = 'in_progress';
+      } else {
+        states[step.id] = 'unlocked';
+      }
+      previousAvailablePassed = fullyDone;
       continue;
     }
 
@@ -159,6 +185,9 @@ export const isPassingScore = (correct: number, total: number): boolean =>
 export const useRoadmapProgress = () => {
   const [data, setData] = useState<RoadmapProgressData>(() => readProgress());
   const [moduleProgress, setModuleProgress] = useState<RoadmapModuleProgress>({});
+  const [grammarSummary, setGrammarSummary] = useState<GrammarSummary>(() =>
+    getGrammarSummary(readGrammarProgress()),
+  );
   const dataRef = useRef<RoadmapProgressData>(data);
   const progressControllerRef = useRef<AbortController | null>(null);
 
@@ -207,6 +236,7 @@ export const useRoadmapProgress = () => {
       const next = readProgress();
       dataRef.current = next;
       setData(next);
+      setGrammarSummary(getGrammarSummary(readGrammarProgress()));
       if (getSession() !== null) {
         refetchProgress();
       } else {
@@ -217,6 +247,14 @@ export const useRoadmapProgress = () => {
     });
   }, [refetchProgress]);
 
+  useEffect(
+    () =>
+      subscribeGrammarProgress(() => {
+        setGrammarSummary(getGrammarSummary(readGrammarProgress()));
+      }),
+    [],
+  );
+
   // La escritura es síncrona: el paso 8 navega fuera de la página justo al
   // completarse, así que un efecto de persistencia podría no alcanzar a correr.
   const commit = useCallback((next: RoadmapProgressData) => {
@@ -226,8 +264,8 @@ export const useRoadmapProgress = () => {
   }, []);
 
   const stepStates = useMemo(
-    () => computeStepStates(data, moduleProgress),
-    [data, moduleProgress],
+    () => computeStepStates(data, moduleProgress, grammarSummary),
+    [data, moduleProgress, grammarSummary],
   );
 
   const markInProgress = useCallback(
@@ -265,6 +303,7 @@ export const useRoadmapProgress = () => {
     data,
     stepStates,
     moduleProgress,
+    grammarSummary,
     refetchProgress,
     markInProgress,
     markCompleted,

@@ -16,6 +16,7 @@ import { LearningPage } from './pages/learning';
 import { PracticeHub } from './pages/practice';
 import { ExamPage } from './pages/exam';
 import { Profile } from './pages/profile';
+import { GrammarPage } from './pages/grammar';
 
 function App() {
   return (
@@ -30,6 +31,7 @@ function App() {
             <Route path="learning" element={<LearningPage />} />
             <Route path="practice" element={<PracticeHub />} />
             <Route path="exam" element={<ExamPage />} />
+            <Route path="grammar" element={<GrammarPage />} />
             <Route path="vocabulary" element={<VocabularyStudy />} />
             <Route path="verbs" element={<VerbsStudy />} />
             <Route path="idioms" element={<IdiomsStudy />} />

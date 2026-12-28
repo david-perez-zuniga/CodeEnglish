@@ -1,7 +1,7 @@
 import type { LearningModuleName } from '../../types/learning';
 import { getUserScope } from '../../utils/auth';
 
-export type RoadmapStepKind = 'module' | 'comingSoon' | 'challenge';
+export type RoadmapStepKind = 'module' | 'comingSoon' | 'challenge' | 'grammar';
 export type RoadmapVerbType = 'regular' | 'irregular';
 
 export interface RoadmapStep {
@@ -79,8 +79,9 @@ export const ROADMAP_PHASES: RoadmapPhase[] = [
       {
         id: 5,
         title: 'Grammar',
-        description: 'Sentence structure and grammar rules.',
-        kind: 'comingSoon',
+        description: 'Grammar patterns step by step: syntax cards, translations and free production.',
+        kind: 'grammar',
+        targetPath: '/dashboard/grammar',
       },
     ],
   },

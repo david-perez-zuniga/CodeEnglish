@@ -25,13 +25,24 @@ test('legacy completed is passed; completed requires full mastery and gate', () 
   assert.equal(roadmap.computeStepStates({ version: 1, steps: { 1: { status: 'passed' } } }, {})[1], 'in_progress');
 });
 
-test('comingSoon never blocks; passed gate unlocks next step; 80% boundary', () => {
-  const states = roadmap.computeStepStates(
-    { version: 1, steps: { 1: { status: 'passed' }, 2: { status: 'passed' }, 3: { status: 'passed' }, 4: { status: 'passed' } } },
-    {},
-  );
-  assert.equal(states[5], 'locked');
-  assert.equal(states[6], 'unlocked');
+test('grammar gates the next step; passed gate unlocks next step; 80% boundary', () => {
+  const base = { version: 1, steps: { 1: { status: 'passed' }, 2: { status: 'passed' }, 3: { status: 'passed' }, 4: { status: 'passed' } } };
+  const none = roadmap.computeStepStates(base, {});
+  assert.equal(none[5], 'unlocked');
+  assert.equal(none[6], 'locked');
+
+  const partial = roadmap.computeStepStates(base, {}, {
+    totalTopics: 11, topicsCompleted: 1, totalLevels: 44, levelsCompleted: 5, topicLevels: {},
+  });
+  assert.equal(partial[5], 'in_progress');
+  assert.equal(partial[6], 'locked');
+
+  const done = roadmap.computeStepStates(base, {}, {
+    totalTopics: 11, topicsCompleted: 11, totalLevels: 44, levelsCompleted: 44, topicLevels: {},
+  });
+  assert.equal(done[5], 'completed');
+  assert.equal(done[6], 'unlocked');
+
   assert.equal(roadmap.isPassingScore(12, 15), true);
   assert.equal(roadmap.isPassingScore(11, 15), false);
 });

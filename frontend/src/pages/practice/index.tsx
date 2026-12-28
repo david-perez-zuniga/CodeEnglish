@@ -6,7 +6,6 @@ import {
   Globe,
   GraduationCap,
   Layers,
-  Lock,
   MessageCircle,
   PencilLine,
   Quote,
@@ -24,12 +23,17 @@ import {
   Spacer,
   TopBar,
 } from '../../components/StudyShared';
+import {
+  getGrammarSummary,
+  readGrammarProgress,
+  subscribeGrammarProgress,
+  type GrammarSummary,
+} from '../../features/grammar/progress';
 import type { LearningModuleName, ModuleProgress } from '../../types/learning';
 import { API } from '../../utils/api';
 import { authorizedFetch } from '../../utils/auth';
 import {
   CardAction,
-  ComingSoonBadge,
   ExamBanner,
   ExamBannerAction,
   ExamBannerDesc,
@@ -37,7 +41,6 @@ import {
   ExamBannerText,
   ExamBannerTitle,
   ModuleCard,
-  ModuleCardStatic,
   ModuleDesc,
   ModuleFooter,
   ModuleGrid,
@@ -53,7 +56,7 @@ interface PracticeModuleConfig {
   label: string;
   description: string;
   icon: LucideIcon;
-  path: string | null;
+  path: string;
   module: LearningModuleName | null;
 }
 
@@ -77,9 +80,9 @@ const PRACTICE_MODULES: PracticeModuleConfig[] = [
   {
     key: 'grammar',
     label: 'Grammar',
-    description: 'Sentence structure and clear grammar rules.',
+    description: 'Syntax cards, translations and free production across 11 topics.',
     icon: PencilLine,
-    path: null,
+    path: '/dashboard/grammar',
     module: null,
   },
   {
@@ -162,6 +165,27 @@ const ModuleProgressSummary = ({ module }: { module: LearningModuleName }) => {
   );
 };
 
+const GrammarProgressSummary = () => {
+  const [summary, setSummary] = useState<GrammarSummary>(() =>
+    getGrammarSummary(readGrammarProgress()),
+  );
+
+  useEffect(
+    () =>
+      subscribeGrammarProgress(() => {
+        setSummary(getGrammarSummary(readGrammarProgress()));
+      }),
+    [],
+  );
+
+  return (
+    <StatusText>
+      {summary.topicsCompleted} / {summary.totalTopics} topics · {summary.levelsCompleted} /{' '}
+      {summary.totalLevels} levels
+    </StatusText>
+  );
+};
+
 export const PracticeHub = () => {
   return (
     <Container>
@@ -208,12 +232,6 @@ export const PracticeHub = () => {
                     <ModuleIcon>
                       <Icon size={20} />
                     </ModuleIcon>
-                    {item.module === null && (
-                      <ComingSoonBadge>
-                        <Lock size={12} />
-                        Coming Soon
-                      </ComingSoonBadge>
-                    )}
                   </ModuleTop>
 
                   <ModuleTitle>{item.label}</ModuleTitle>
@@ -221,26 +239,22 @@ export const PracticeHub = () => {
 
                   <ModuleFooter>
                     {item.module !== null ? (
-                      <>
-                        <ModuleProgressSummary module={item.module} />
-                        <CardAction>
-                          Open Module
-                          <ArrowRight size={16} />
-                        </CardAction>
-                      </>
+                      <ModuleProgressSummary module={item.module} />
                     ) : (
-                      <StatusText>Grammar rules are on the way. Coming soon.</StatusText>
+                      <GrammarProgressSummary />
                     )}
+                    <CardAction>
+                      Open Module
+                      <ArrowRight size={16} />
+                    </CardAction>
                   </ModuleFooter>
                 </>
               );
 
-              return item.path !== null ? (
+              return (
                 <ModuleCard key={item.key} to={item.path}>
                   {body}
                 </ModuleCard>
-              ) : (
-                <ModuleCardStatic key={item.key}>{body}</ModuleCardStatic>
               );
             })}
           </ModuleGrid>
