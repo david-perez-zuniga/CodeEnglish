@@ -298,6 +298,160 @@ export const ReviewGroupTitle = styled.p<{ $tone?: 'correct' | 'wrong' }>`
   font-weight: 700;
 `;
 
+/* ---------- Practice Gate: conjugación de verbos ---------- */
+export const VerbCard = styled.div`
+  width: 100%;
+  max-width: 620px;
+  padding: 2rem 1.75rem;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  box-shadow: 0 0 40px -20px rgba(168, 85, 247, 0.8);
+  animation: ${fadeIn} 0.35s ease-out;
+
+  @media (max-width: 768px) {
+    padding: 1.5rem 1.25rem;
+  }
+`;
+
+export const VerbCardHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+`;
+
+export const VerbTypeBadge = styled.span<{ $irregular: boolean }>`
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: white;
+  background: ${({ $irregular }) =>
+    $irregular
+      ? 'linear-gradient(135deg, #f97316, #e11d48)'
+      : 'linear-gradient(135deg, #6366f1, #a855f7)'};
+`;
+
+export const VerbProgressLabel = styled.span`
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #c084fc;
+`;
+
+export const VerbPromptLabel = styled.span`
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+`;
+
+export const VerbPrompt = styled.h2`
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  color: white;
+  line-height: 1.15;
+
+  @media (max-width: 768px) {
+    font-size: 1.6rem;
+  }
+`;
+
+export const VerbHint = styled.p`
+  margin: 0 0 0.25rem;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.5);
+  line-height: 1.45;
+`;
+
+export const VerbFields = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+`;
+
+export const VerbField = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+`;
+
+export const VerbFieldLabel = styled.label`
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #e9d5ff;
+`;
+
+export const VerbInput = styled.input<{ $status: 'idle' | 'correct' | 'wrong' }>`
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: white;
+  background: rgba(15, 15, 26, 0.7);
+  border: 1px solid
+    ${({ $status }) =>
+      $status === 'correct'
+        ? 'rgba(52, 211, 153, 0.85)'
+        : $status === 'wrong'
+          ? 'rgba(248, 113, 113, 0.85)'
+          : 'rgba(168, 85, 247, 0.4)'};
+  box-shadow: ${({ $status }) =>
+    $status === 'correct'
+      ? '0 0 0 3px rgba(52, 211, 153, 0.16)'
+      : $status === 'wrong'
+        ? '0 0 0 3px rgba(248, 113, 113, 0.16)'
+        : 'none'};
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:focus {
+    outline: none;
+    border-color: #a855f7;
+    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.22);
+  }
+`;
+
+export const VerbCorrectAnswer = styled.span`
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #6ee7b7;
+`;
+
+export const VerbFeedback = styled.div<{ $tone: 'correct' | 'wrong' }>`
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: ${({ $tone }) => ($tone === 'correct' ? '#6ee7b7' : '#fca5a5')};
+  background: ${({ $tone }) =>
+    $tone === 'correct' ? 'rgba(52, 211, 153, 0.09)' : 'rgba(248, 113, 113, 0.09)'};
+  border: 1px solid
+    ${({ $tone }) =>
+      $tone === 'correct' ? 'rgba(52, 211, 153, 0.35)' : 'rgba(248, 113, 113, 0.35)'};
+`;
+
+export const VerbActions = styled.div`
+  display: flex;
+  justify-content: center;
+  margin-top: 0.25rem;
+`;
+
 export const EmptyReviewText = styled.p`
   width: 100%;
   text-align: left;

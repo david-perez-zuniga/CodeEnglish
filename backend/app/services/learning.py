@@ -47,7 +47,7 @@ MODULES: dict[str, LearningModule] = {
         Verb,
         "base_form",
         "meaning",
-        ("simple_past", "past_part"),
+        ("present", "simple_past", "present_part", "past_part"),
     ),
     "synonyms": LearningModule("synonyms", Synonym, "word", "synonym"),
     "sayings": LearningModule("sayings", Saying, "saying", "meaning", ("example",)),

@@ -13,6 +13,7 @@ import {
   TopBar,
 } from '../../components/StudyShared';
 import type { LearningModuleName, LearningWord } from '../../types/learning';
+import { VerbPracticeCard } from './VerbPracticeCard';
 import { API } from '../../utils/api';
 import { authorizedFetch } from '../../utils/auth';
 import { buildQuizOptions } from '../../utils/quiz';
@@ -80,6 +81,7 @@ const buildGateQuiz = (words: LearningWord[]): GateQuizItem[] =>
 
 export interface PracticeGateProps {
   module: LearningModuleName;
+  verbType?: 'regular' | 'irregular';
   stepTitle: string;
   words: LearningWord[];
   onPass: (score: number) => void;
@@ -90,6 +92,7 @@ export interface PracticeGateProps {
 
 export const PracticeGate = ({
   module,
+  verbType,
   stepTitle,
   words,
   onPass,
@@ -97,7 +100,11 @@ export const PracticeGate = ({
   onReviewCards,
   onBack,
 }: PracticeGateProps) => {
-  const [quizItems, setQuizItems] = useState<GateQuizItem[]>(() => buildGateQuiz(words));
+  // Los verbos se evalúan escribiendo sus conjugaciones, no con opción múltiple.
+  const isVerbGate = module === 'verbs';
+  const [quizItems, setQuizItems] = useState<GateQuizItem[]>(() =>
+    isVerbGate ? [] : buildGateQuiz(words),
+  );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [phase, setPhase] = useState<GatePhase>('quiz');
   const [result, setResult] = useState<GateResult | null>(null);
@@ -107,37 +114,43 @@ export const PracticeGate = ({
   const reportAnswer = useCallback(
     (wordId: number, isCorrect: boolean) => {
       // Se reporta en segundo plano: no se espera la respuesta.
+      // La conjugación escrita cuenta como modo "writing" para el progreso.
       void authorizedFetch(API.learning.answer(module, wordId), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'flashcard', is_correct: isCorrect }),
+        body: JSON.stringify({
+          mode: isVerbGate ? 'writing' : 'flashcard',
+          is_correct: isCorrect,
+        }),
       }).catch((error) => console.error('Error reporting answer:', error));
     },
-    [module],
+    [module, isVerbGate],
   );
 
   const currentItem = quizItems[currentIndex];
+  const currentWord = isVerbGate ? words[currentIndex] : currentItem?.word;
+  const totalItems = isVerbGate ? words.length : quizItems.length;
 
   const handleAnswer = useCallback(
     (isCorrect: boolean) => {
-      if (!currentItem) return;
-      const wordId = currentItem.word.id;
+      if (!currentWord) return;
+      const wordId = currentWord.id;
       if (recordedRef.current.has(wordId)) return;
       recordedRef.current.add(wordId);
-      answersRef.current = [...answersRef.current, { word: currentItem.word, isCorrect }];
+      answersRef.current = [...answersRef.current, { word: currentWord, isCorrect }];
       reportAnswer(wordId, isCorrect);
     },
-    [currentItem, reportAnswer],
+    [currentWord, reportAnswer],
   );
 
   const handleNext = useCallback(() => {
-    if (currentIndex < quizItems.length - 1) {
+    if (currentIndex < totalItems - 1) {
       setCurrentIndex((prev) => prev + 1);
       return;
     }
     const records = answersRef.current;
     const correct = records.filter((record) => record.isCorrect).length;
-    const total = quizItems.length;
+    const total = totalItems;
     const correctWords = records
       .filter((record) => record.isCorrect)
       .map((record) => record.word);
@@ -151,12 +164,12 @@ export const PracticeGate = ({
     } else {
       setPhase('failed');
     }
-  }, [currentIndex, quizItems, onPass]);
+  }, [currentIndex, totalItems, onPass]);
 
   const handleRetry = () => {
     answersRef.current = [];
     recordedRef.current = new Set();
-    setQuizItems(buildGateQuiz(words));
+    setQuizItems(isVerbGate ? [] : buildGateQuiz(words));
     setCurrentIndex(0);
     setResult(null);
     setPhase('quiz');
@@ -220,7 +233,27 @@ export const PracticeGate = ({
 
       <MainContent>
         {phase === 'quiz' ? (
-          quizItems.length === 0 || !currentItem ? (
+          isVerbGate ? (
+            words.length === 0 || !currentWord ? (
+              <StateMessage>No words available for this practice. Go back and try again.</StateMessage>
+            ) : (
+              <>
+                <SelectionTitle>Practice Gate · Verb Conjugations</SelectionTitle>
+                <SelectionSubtitle>
+                  Write the forms of each verb. Reach 80% to unlock the next step.
+                </SelectionSubtitle>
+                <VerbPracticeCard
+                  key={currentWord.id}
+                  word={currentWord}
+                  verbType={verbType}
+                  index={currentIndex}
+                  total={words.length}
+                  onAnswer={handleAnswer}
+                  onNext={handleNext}
+                />
+              </>
+            )
+          ) : quizItems.length === 0 || !currentItem ? (
             <StateMessage>No words available for this practice. Go back and try again.</StateMessage>
           ) : (
             <>

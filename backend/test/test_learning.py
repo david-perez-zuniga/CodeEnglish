@@ -450,7 +450,12 @@ MODULE_CASES = [
             "past_part": "Worked",
         },
         "Work",
-        {"simple_past": "Worked", "past_part": "Worked"},
+        {
+            "present": "Work/s",
+            "simple_past": "Worked",
+            "present_part": "Walking",
+            "past_part": "Worked",
+        },
     ),
     (
         "synonyms",

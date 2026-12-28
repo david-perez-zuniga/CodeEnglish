@@ -123,8 +123,15 @@ export const StudyPreview = ({
 
   const current = words[currentIndex] ?? words[0];
   const isLast = currentIndex >= words.length - 1;
-  const simplePast = current?.extra?.simple_past;
-  const pastPart = current?.extra?.past_part;
+  const extra = current?.extra ?? {};
+  const simplePast = extra.simple_past;
+  const pastPart = extra.past_part;
+  const present = extra.present;
+  const presentPart = extra.present_part;
+  const isVerbModule = module === 'verbs';
+  const isIrregularVerb = isVerbModule
+    ? verbType === 'irregular' || (verbType === undefined && (presentPart ?? '').trim() !== '')
+    : false;
 
   return (
     <Container>
@@ -207,12 +214,28 @@ export const StudyPreview = ({
                 </UnsupportedHint>
               )}
 
-              {(simplePast || pastPart) && (
+              {isIrregularVerb ? (
                 <VerbForms>
+                  <VerbForm>
+                    <span>Simple Form</span>
+                    <strong>{current.word}</strong>
+                  </VerbForm>
+                  {present && (
+                    <VerbForm>
+                      <span>Present</span>
+                      <strong>{present}</strong>
+                    </VerbForm>
+                  )}
                   {simplePast && (
                     <VerbForm>
                       <span>Simple Past</span>
                       <strong>{simplePast}</strong>
+                    </VerbForm>
+                  )}
+                  {presentPart && (
+                    <VerbForm>
+                      <span>Present Participle (-ing)</span>
+                      <strong>{presentPart}</strong>
                     </VerbForm>
                   )}
                   {pastPart && (
@@ -222,6 +245,23 @@ export const StudyPreview = ({
                     </VerbForm>
                   )}
                 </VerbForms>
+              ) : (
+                (simplePast || pastPart) && (
+                  <VerbForms>
+                    {simplePast && (
+                      <VerbForm>
+                        <span>Simple Past</span>
+                        <strong>{simplePast}</strong>
+                      </VerbForm>
+                    )}
+                    {pastPart && (
+                      <VerbForm>
+                        <span>Past Participle</span>
+                        <strong>{pastPart}</strong>
+                      </VerbForm>
+                    )}
+                  </VerbForms>
+                )
               )}
             </PreviewCard>
 

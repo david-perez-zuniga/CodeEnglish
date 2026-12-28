@@ -213,6 +213,7 @@ export const LearningRoadmap = () => {
     return (
       <PracticeGate
         module={activeStep.module}
+        verbType={activeStep.verbType}
         stepTitle={activeStep.title}
         words={sessionWords ?? []}
         onPass={handlePass}
