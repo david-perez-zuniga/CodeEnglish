@@ -3,10 +3,8 @@ import {
   Container,
   BackgroundGlow,
   MainContent,
-  TopBar,
   BackButton,
   HeaderTitle,
-  Spacer,
   SelectionTitle,
   SelectionSubtitle,
   ModeSelector,
@@ -27,11 +25,13 @@ import {
 import { STUDY_MODES, useLearningFlow } from './hooks';
 import {
   EntryActions,
+  LearningFlowTopBar,
   SessionReview,
   StateMessage,
   SummaryResult,
   SummaryActions,
   SecondaryButton,
+  TopBarSpacer,
 } from './styles';
 
 export interface LearningFlowProps {
@@ -80,9 +80,9 @@ export const LearningFlow = ({ module, headerTitle, selectionTitle }: LearningFl
     <Container>
       <BackgroundGlow />
 
-      <TopBar>
+      <LearningFlowTopBar>
         {view === 'entry' ? (
-          <Spacer />
+          <TopBarSpacer />
         ) : (
           <BackButton type="button" onClick={handleBack}>
             <BookOpen size={18} />
@@ -92,11 +92,11 @@ export const LearningFlow = ({ module, headerTitle, selectionTitle }: LearningFl
 
         <HeaderTitle>
           <BookOpen size={20} />
-          {title}
+          <span>{title}</span>
         </HeaderTitle>
 
-        <Spacer />
-      </TopBar>
+        <TopBarSpacer />
+      </LearningFlowTopBar>
 
       <MainContent>
         {loadingSession ? (
