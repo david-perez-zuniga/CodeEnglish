@@ -8,7 +8,6 @@ import {
   HeaderTitle,
   MainContent,
   Spacer,
-  TopBar,
 } from '../../components/StudyShared';
 import type { LearningModuleName, LearningWord } from '../../types/learning';
 import { VerbPracticeCard } from './VerbPracticeCard';
@@ -26,6 +25,7 @@ import {
   GateContent,
   GateSubtitle,
   GateTitle,
+  GateTopBar,
   PrimaryButton,
   ReviewGroupTitle,
   ResultActions,
@@ -220,7 +220,7 @@ export const PracticeGate = ({
     <Container>
       <BackgroundGlow />
 
-      <TopBar>
+      <GateTopBar>
         <BackButton type="button" onClick={onBack}>
           <ArrowLeft size={18} />
           Roadmap
@@ -230,7 +230,7 @@ export const PracticeGate = ({
           {stepTitle} · Practice
         </HeaderTitle>
         <Spacer />
-      </TopBar>
+      </GateTopBar>
 
       <MainContent>
         {phase === 'quiz' ? (

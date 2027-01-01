@@ -1,4 +1,5 @@
 import styled, { css, keyframes } from 'styled-components';
+import { TopBar } from '../../components/StudyShared';
 import type { RoadmapStepState } from './useRoadmapProgress';
 
 const fadeIn = keyframes`
@@ -299,6 +300,28 @@ export const ReviewGroupTitle = styled.p<{ $tone?: 'correct' | 'wrong' }>`
 `;
 
 /* ---------- Practice Gate: layout y espaciado seguro ---------- */
+export const GateTopBar = styled(TopBar)`
+  @media (max-width: 768px) {
+    padding: 0.5rem 0.8rem 0.25rem;
+    gap: 0.5rem;
+
+    /* En móvil no se reserva el Spacer de 100px: el título usa todo el ancho */
+    > div:last-child {
+      display: none;
+    }
+
+    > div {
+      font-size: 0.95rem;
+      min-width: 0;
+    }
+
+    > button {
+      padding: 0.45rem 0.65rem;
+      font-size: 0.82rem;
+    }
+  }
+`;
+
 export const GateContent = styled.div`
   width: 100%;
   display: flex;
@@ -307,7 +330,7 @@ export const GateContent = styled.div`
   padding: 0.25rem 0 1rem;
 
   @media (max-width: 768px) {
-    padding: 0.75rem 0 1.5rem;
+    padding: 0.4rem 0 1rem;
   }
 `;
 
@@ -317,6 +340,11 @@ export const GateTitle = styled.h1`
   color: white;
   margin: 0 0 0.5rem;
   text-align: center;
+
+  @media (max-width: 768px) {
+    font-size: 1.3rem;
+    margin: 0 0 0.2rem;
+  }
 `;
 
 export const GateSubtitle = styled.p`
@@ -326,6 +354,12 @@ export const GateSubtitle = styled.p`
   text-align: center;
   max-width: 520px;
   line-height: 1.45;
+
+  @media (max-width: 768px) {
+    font-size: 0.8rem;
+    margin: 0 0 0.75rem;
+    line-height: 1.35;
+  }
 `;
 
 /* ---------- Practice Gate: conjugación de verbos ---------- */

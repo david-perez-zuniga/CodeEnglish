@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { CardContainer, MainWord, PhaseBadge } from '../StudyShared';
 
 export const QuizContainer = styled.div`
   display: flex;
@@ -7,6 +8,35 @@ export const QuizContainer = styled.div`
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
+
+  @media (max-width: 768px) {
+    max-width: 100%;
+  }
+`;
+
+export const CompactPhaseBadge = styled(PhaseBadge)`
+  @media (max-width: 768px) {
+    margin-bottom: 0.55rem;
+    padding: 0.32rem 0.7rem;
+    font-size: 0.72rem;
+  }
+`;
+
+export const CompactCard = styled(CardContainer)`
+  @media (max-width: 768px) {
+    padding: 1.05rem 1rem;
+    border-radius: 18px;
+    min-height: 90px;
+    justify-content: center;
+  }
+`;
+
+export const CompactMainWord = styled(MainWord)`
+  @media (max-width: 768px) {
+    font-size: 1.9rem;
+    line-height: 1.15;
+    margin-bottom: 0;
+  }
 `;
 
 export const PromptLabel = styled.p`
@@ -15,6 +45,11 @@ export const PromptLabel = styled.p`
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.55);
   margin: 0 0 8px;
+
+  @media (max-width: 768px) {
+    font-size: 0.72rem;
+    margin: 0 0 4px;
+  }
 `;
 
 export const OptionsGrid = styled.div`
@@ -22,6 +57,11 @@ export const OptionsGrid = styled.div`
   gap: 12px;
   width: 100%;
   margin-top: 22px;
+
+  @media (max-width: 768px) {
+    gap: 8px;
+    margin-top: 10px;
+  }
 `;
 
 export const OptionButton = styled.button<{ $state: 'idle' | 'correct' | 'wrong' | 'dim' }>`
@@ -56,6 +96,12 @@ export const OptionButton = styled.button<{ $state: 'idle' | 'correct' | 'wrong'
   opacity: ${({ $state }) => ($state === 'dim' ? 0.5 : 1)};
 
   ${({ disabled }) => !disabled && `&:hover { transform: translateY(-2px); border-color: rgba(99, 102, 241, 0.8); }`}
+
+  @media (max-width: 768px) {
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+  }
 `;
 
 export const ResultSlot = styled.div<{ $visible: boolean }>`
@@ -69,6 +115,11 @@ export const ResultSlot = styled.div<{ $visible: boolean }>`
   opacity: ${({ $visible }) => ($visible ? 1 : 0)};
   pointer-events: ${({ $visible }) => ($visible ? 'auto' : 'none')};
   transition: opacity 0.15s ease;
+
+  @media (max-width: 768px) {
+    min-height: 104px;
+    margin-top: 2px;
+  }
 `;
 
 export const FeedbackText = styled.p<{ $correct: boolean }>`
@@ -76,10 +127,15 @@ export const FeedbackText = styled.p<{ $correct: boolean }>`
   font-size: 0.95rem;
   font-weight: 600;
   color: ${({ $correct }) => ($correct ? '#86efac' : '#fca5a5')};
+
+  @media (max-width: 768px) {
+    margin: 8px 0 0;
+    font-size: 0.9rem;
+  }
 `;
 
 export const NextButton = styled.button`
-  margin-top: 16px;
+  margin-top: 12px;
   padding: 12px 26px;
   border: none;
   border-radius: 12px;
@@ -97,6 +153,11 @@ export const TimerContainer = styled.div`
   border-radius: 3px;
   margin-bottom: 1rem;
   overflow: hidden;
+
+  @media (max-width: 768px) {
+    height: 5px;
+    margin-bottom: 0.55rem;
+  }
 `;
 
 export const TimerBar = styled.div<{ $percentage: number; $isWarning: boolean }>`

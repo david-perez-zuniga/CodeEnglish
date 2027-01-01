@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Check, Clock, X } from 'lucide-react';
-import { CardContainer, MainWord, ProgressInfo, PhaseBadge } from '../StudyShared';
+import { ProgressInfo } from '../StudyShared';
 import type { QuizOption } from '../../utils/quiz';
 import {
+  CompactCard,
+  CompactMainWord,
+  CompactPhaseBadge,
   QuizContainer,
   PromptLabel,
   OptionsGrid,
@@ -120,15 +123,15 @@ const QuizItem = ({
         <TimerBar $percentage={percentage} $isWarning={isWarning} />
       </TimerContainer>
 
-      <PhaseBadge>
+      <CompactPhaseBadge>
         <BookOpen size={14} />
         Multiple choice
-      </PhaseBadge>
+      </CompactPhaseBadge>
 
-      <CardContainer $revealed={true}>
+      <CompactCard $revealed={true}>
         <PromptLabel>{promptLabel}</PromptLabel>
-        <MainWord>{prompt}</MainWord>
-      </CardContainer>
+        <CompactMainWord>{prompt}</CompactMainWord>
+      </CompactCard>
 
       <OptionsGrid>
         {options.map((option) => {
