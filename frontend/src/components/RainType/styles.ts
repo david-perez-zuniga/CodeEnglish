@@ -44,7 +44,8 @@ const glowShift = keyframes`
 `;
 
 export const GameShell = styled.div`
-  min-height: 100vh;
+  height: var(--rain-vh, 100dvh);
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -58,7 +59,13 @@ export const GameShell = styled.div`
   overflow: hidden;
 
   @media (max-width: 768px) {
-    padding: 0.85rem;
+    /* Descuenta la barra superior y las pestañas inferiores de la app para
+       caber exactamente en el área visible (incluso con el teclado abierto). */
+    height: calc(
+      var(--rain-vh, 100dvh) - 118px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    padding: 0.35rem 0.55rem 0.4rem;
+    gap: 0.3rem;
   }
 `;
 
@@ -68,6 +75,11 @@ export const GameHeader = styled.header`
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
+
+  @media (max-width: 768px) {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
 `;
 
 export const BackButton = styled.button`
@@ -89,6 +101,26 @@ export const BackButton = styled.button`
     color: white;
     transform: translateX(-2px);
   }
+
+  .back-short {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    flex-shrink: 0;
+    gap: 0.25rem;
+    padding: 0.3rem 0.5rem;
+    border-radius: 10px;
+    font-size: 0.74rem;
+
+    .back-full {
+      display: none;
+    }
+
+    .back-short {
+      display: inline;
+    }
+  }
 `;
 
 export const HeaderInfo = styled.div`
@@ -98,6 +130,14 @@ export const HeaderInfo = styled.div`
   gap: 0.35rem;
   flex: 1;
   min-width: 190px;
+
+  @media (max-width: 768px) {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 0;
+  }
 `;
 
 export const Title = styled.h1`
@@ -116,7 +156,14 @@ export const Title = styled.h1`
   }
 
   @media (max-width: 768px) {
-    font-size: 1.15rem;
+    gap: 0.3rem;
+    font-size: 0.95rem;
+    white-space: nowrap;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
   }
 `;
 
@@ -126,6 +173,11 @@ export const Badges = styled.div`
   justify-content: center;
   gap: 0.4rem;
   flex-wrap: wrap;
+
+  @media (max-width: 768px) {
+    gap: 0.2rem;
+    flex-wrap: nowrap;
+  }
 `;
 
 export const Badge = styled.span<{ $accent?: boolean }>`
@@ -140,6 +192,12 @@ export const Badge = styled.span<{ $accent?: boolean }>`
     ${({ $accent }) =>
       $accent ? 'rgba(236, 72, 153, 0.4)' : 'rgba(168, 85, 247, 0.32)'};
   color: ${({ $accent }) => ($accent ? '#f9a8d4' : '#c4b5fd')};
+
+  @media (max-width: 768px) {
+    padding: 0.1rem 0.38rem;
+    font-size: 0.58rem;
+    white-space: nowrap;
+  }
 `;
 
 export const HighScorePill = styled.div`
@@ -158,6 +216,19 @@ export const HighScorePill = styled.div`
   svg {
     color: #facc15;
   }
+
+  @media (max-width: 768px) {
+    flex-shrink: 0;
+    gap: 0.22rem;
+    padding: 0.3rem 0.45rem;
+    border-radius: 10px;
+    font-size: 0.68rem;
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
 `;
 
 export const HudBar = styled.div`
@@ -170,6 +241,13 @@ export const HudBar = styled.div`
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(12px);
+
+  @media (max-width: 768px) {
+    flex-shrink: 0;
+    gap: 0.3rem;
+    padding: 0.28rem 0.45rem;
+    border-radius: 12px;
+  }
 `;
 
 export const HudBlock = styled.div`
@@ -178,6 +256,12 @@ export const HudBlock = styled.div`
   align-items: center;
   gap: 0.15rem;
   min-width: 64px;
+
+  @media (max-width: 768px) {
+    gap: 0.05rem;
+    min-width: 0;
+    flex: 1;
+  }
 `;
 
 export const HudLabel = styled.span`
@@ -186,6 +270,11 @@ export const HudLabel = styled.span`
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #94a3b8;
+
+  @media (max-width: 768px) {
+    font-size: 0.55rem;
+    letter-spacing: 0.05em;
+  }
 `;
 
 export const HudValue = styled.strong<{ $accent?: boolean }>`
@@ -193,6 +282,10 @@ export const HudValue = styled.strong<{ $accent?: boolean }>`
   font-weight: 800;
   color: ${({ $accent }) => ($accent ? '#c084fc' : '#f8fafc')};
   line-height: 1.1;
+
+  @media (max-width: 768px) {
+    font-size: 0.9rem;
+  }
 `;
 
 export const LivesRow = styled.div`
@@ -200,6 +293,16 @@ export const LivesRow = styled.div`
   align-items: center;
   gap: 0.2rem;
   height: 1.3rem;
+
+  @media (max-width: 768px) {
+    gap: 0.1rem;
+    height: 0.95rem;
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
 `;
 
 export const PlayArea = styled.div`
@@ -213,6 +316,12 @@ export const PlayArea = styled.div`
     linear-gradient(180deg, rgba(15, 15, 26, 0.82), rgba(20, 18, 40, 0.94));
   box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.4);
   overflow: hidden;
+
+  @media (max-width: 768px) {
+    flex: 1 1 0;
+    min-height: 0;
+    border-radius: 16px;
+  }
 `;
 
 export const Baseline = styled.div`
@@ -237,6 +346,10 @@ export const Baseline = styled.div`
     height: 120px;
     background: linear-gradient(180deg, transparent, rgba(168, 85, 247, 0.12));
     pointer-events: none;
+
+    @media (max-width: 768px) {
+      height: 48px;
+    }
   }
 `;
 
@@ -282,6 +395,12 @@ export const FallingWord = styled.div<{
       background: rgba(168, 85, 247, 0.4);
       z-index: 8;
     `}
+
+  @media (max-width: 768px) {
+    padding: 0.22rem 0.5rem;
+    border-radius: 9px;
+    font-size: 0.82rem;
+  }
 `;
 
 export const CenterMessage = styled.p`
@@ -318,6 +437,8 @@ export const OverlayCard = styled.div`
   gap: 0.65rem;
   padding: 1.75rem;
   border-radius: 22px;
+  max-height: 100%;
+  overflow-y: auto;
   background: linear-gradient(160deg, rgba(29, 28, 54, 0.98), rgba(16, 15, 30, 0.98));
   border: 1px solid rgba(168, 85, 247, 0.38);
   box-shadow:
@@ -332,6 +453,10 @@ export const OverlayTitle = styled.h2`
   font-size: 1.6rem;
   font-weight: 800;
   color: #f5f3ff;
+
+  @media (max-width: 768px) {
+    font-size: 1.25rem;
+  }
 `;
 
 export const OverlayText = styled.p`
@@ -439,6 +564,11 @@ export const InputBar = styled.div`
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
+
+  @media (max-width: 768px) {
+    flex-shrink: 0;
+    gap: 0.15rem;
+  }
 `;
 
 export const AnswerInput = styled.input<{ $error: boolean }>`
@@ -478,10 +608,20 @@ export const AnswerInput = styled.input<{ $error: boolean }>`
   }
 
   animation: ${({ $error }) => ($error ? css`${shake} 0.25s ease` : 'none')};
+
+  @media (max-width: 768px) {
+    padding: 0.58rem 0.7rem;
+    border-radius: 12px;
+    font-size: 16px;
+  }
 `;
 
 export const InputHint = styled.span`
   font-size: 0.78rem;
   color: #64748b;
   text-align: center;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 `;

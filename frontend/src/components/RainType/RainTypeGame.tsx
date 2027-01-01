@@ -1,4 +1,5 @@
-import { Gamepad2, Heart, Trophy } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Gamepad2, Heart, Trophy } from 'lucide-react';
 import { DIFFICULTY_LABELS, MODULE_LABELS } from './constants';
 import { useRainTypeGame } from './useRainTypeGame';
 import {
@@ -43,6 +44,47 @@ export interface RainTypeGameProps {
 }
 
 export const RainTypeGame = ({ module, difficulty, onExit }: RainTypeGameProps) => {
+  const [isMobile, setIsMobile] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 768px)').matches,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(max-width: 768px)');
+    const handleChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
+    query.addEventListener('change', handleChange);
+    return () => query.removeEventListener('change', handleChange);
+  }, []);
+
+  // Ajusta la altura del juego al viewport visible (visualViewport), para que
+  // al abrir el teclado en móvil se comprima el área de juego y sigan visibles
+  // el header, el HUD y el campo de texto.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const viewport = window.visualViewport;
+    const updateViewportHeight = () => {
+      const height = viewport ? viewport.height : window.innerHeight;
+      if (height > 0) {
+        document.documentElement.style.setProperty('--rain-vh', `${Math.round(height)}px`);
+      }
+    };
+    updateViewportHeight();
+    viewport?.addEventListener('resize', updateViewportHeight);
+    viewport?.addEventListener('scroll', updateViewportHeight);
+    window.addEventListener('resize', updateViewportHeight);
+    window.addEventListener('orientationchange', updateViewportHeight);
+    return () => {
+      viewport?.removeEventListener('resize', updateViewportHeight);
+      viewport?.removeEventListener('scroll', updateViewportHeight);
+      window.removeEventListener('resize', updateViewportHeight);
+      window.removeEventListener('orientationchange', updateViewportHeight);
+      document.documentElement.style.removeProperty('--rain-vh');
+    };
+  }, []);
+
   const {
     status,
     words,
@@ -66,8 +108,10 @@ export const RainTypeGame = ({ module, difficulty, onExit }: RainTypeGameProps) 
   return (
     <GameShell>
       <GameHeader>
-        <BackButton type="button" onClick={onExit}>
-          Back to Games
+        <BackButton type="button" onClick={onExit} aria-label="Back to Games">
+          <ArrowLeft size={16} />
+          <span className="back-full">Back to Games</span>
+          <span className="back-short">Back</span>
         </BackButton>
 
         <HeaderInfo>
@@ -199,7 +243,11 @@ export const RainTypeGame = ({ module, difficulty, onExit }: RainTypeGameProps) 
               submitAnswer();
             }
           }}
-          placeholder="Type the English translation and press Enter..."
+          placeholder={
+            isMobile
+              ? 'Type the English word...'
+              : 'Type the English translation and press Enter...'
+          }
           $error={inputError}
           disabled={!isPlaying}
           autoFocus
