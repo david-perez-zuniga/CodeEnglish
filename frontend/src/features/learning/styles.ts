@@ -755,6 +755,11 @@ const stepBase = css`
   text-align: left;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
+
+  @media (max-width: 768px) {
+    gap: 0.6rem;
+    padding: 0.8rem 0.85rem;
+  }
 `;
 
 export const StepCard = styled.button<{ $state: RoadmapStepState }>`
@@ -831,16 +836,34 @@ export const StepTitleRow = styled.div`
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  flex-wrap: wrap;
+  /* La etiqueta de estado siempre va en la misma fila que el título */
+  flex-wrap: nowrap;
+  min-width: 0;
+  width: 100%;
+
+  @media (max-width: 768px) {
+    gap: 0.4rem;
+  }
 `;
 
 export const StepTitle = styled.span`
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 1.02rem;
   font-weight: 700;
   color: white;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+
+  @media (max-width: 768px) {
+    font-size: 0.95rem;
+    line-height: 1.2;
+  }
 `;
 
 export const StateBadge = styled.span<{ $state: RoadmapStepState }>`
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -866,6 +889,12 @@ export const StateBadge = styled.span<{ $state: RoadmapStepState }>`
     if ($state === 'unlocked') return 'rgba(168, 85, 247, 0.4)';
     return 'rgba(255, 255, 255, 0.08)';
   }};
+
+  @media (max-width: 768px) {
+    font-size: 0.6rem;
+    letter-spacing: 0.05em;
+    padding: 0.16rem 0.42rem;
+  }
 `;
 
 export const StepDescription = styled.p`
