@@ -146,17 +146,40 @@ export const NextButton = styled.button`
   background: linear-gradient(135deg, #6366f1, #8b5cf6);
 `;
 
-export const TimerContainer = styled.div`
+export const QuizTopRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
+  margin-bottom: 1rem;
+
+  @media (max-width: 768px) {
+    gap: 8px;
+    margin-bottom: 0.55rem;
+  }
+`;
+
+export const ProgressCounter = styled.span`
+  flex-shrink: 0;
+  min-width: 52px;
+  text-align: right;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #f5d0fe;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+`;
+
+export const TimerContainer = styled.div`
+  flex: 1;
+  min-width: 0;
   height: 6px;
   background: rgba(255, 255, 255, 0.1);
   border-radius: 3px;
-  margin-bottom: 1rem;
   overflow: hidden;
 
   @media (max-width: 768px) {
     height: 5px;
-    margin-bottom: 0.55rem;
   }
 `;
 

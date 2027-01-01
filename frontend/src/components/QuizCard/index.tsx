@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Check, Clock, X } from 'lucide-react';
-import { ProgressInfo } from '../StudyShared';
 import type { QuizOption } from '../../utils/quiz';
 import {
   CompactCard,
@@ -12,6 +11,8 @@ import {
   OptionButton,
   FeedbackText,
   NextButton,
+  ProgressCounter,
+  QuizTopRow,
   ResultSlot,
   TimerContainer,
   TimerBar,
@@ -119,9 +120,14 @@ const QuizItem = ({
 
   return (
     <QuizContainer>
-      <TimerContainer>
-        <TimerBar $percentage={percentage} $isWarning={isWarning} />
-      </TimerContainer>
+      <QuizTopRow>
+        <TimerContainer>
+          <TimerBar $percentage={percentage} $isWarning={isWarning} />
+        </TimerContainer>
+        <ProgressCounter aria-label={`Question ${currentIndex + 1} of ${totalWords}`}>
+          {currentIndex + 1} / {totalWords}
+        </ProgressCounter>
+      </QuizTopRow>
 
       <CompactPhaseBadge>
         <BookOpen size={14} />
@@ -171,9 +177,6 @@ const QuizItem = ({
         </NextButton>
       </ResultSlot>
 
-      <ProgressInfo>
-        {currentIndex + 1} / {totalWords}
-      </ProgressInfo>
     </QuizContainer>
   );
 };
