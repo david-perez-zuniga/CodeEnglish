@@ -140,10 +140,32 @@ export const NextButton = styled.button`
   border: none;
   border-radius: 12px;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   color: #fff;
   background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  box-shadow: 0 8px 20px -8px rgba(99, 102, 241, 0.8);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px -8px rgba(168, 85, 247, 0.95);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  @media (max-width: 768px) {
+    width: 100%;
+    min-height: 54px;
+    margin-top: 6px;
+    padding: 0.95rem 1.25rem;
+    border-radius: 16px;
+    font-size: 1.08rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
 `;
 
 export const QuizTopRow = styled.div`
