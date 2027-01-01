@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
-import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
 import type { LearningWord } from '../../types/learning';
 import { PrimaryButton } from './styles';
 import { buildVerbFields, isVerbFormCorrect, type VerbFieldKey } from './verbForms';
@@ -9,11 +9,9 @@ import {
   VerbCard,
   VerbCardHeader,
   VerbCorrectAnswer,
-  VerbFeedback,
   VerbField,
   VerbFieldLabel,
   VerbFields,
-  VerbHint,
   VerbInput,
   VerbProgressLabel,
   VerbPrompt,
@@ -56,8 +54,6 @@ export const VerbPracticeCard = ({
   const isCorrectField = (key: VerbFieldKey, expected: string): boolean =>
     isVerbFormCorrect(values[key] ?? '', expected);
 
-  const allCorrect = fields.every((field) => isCorrectField(field.key, field.expected));
-
   const statusFor = (key: VerbFieldKey, expected: string): FieldStatus => {
     if (!evaluated) return 'idle';
     return isCorrectField(key, expected) ? 'correct' : 'wrong';
@@ -96,9 +92,6 @@ export const VerbPracticeCard = ({
 
       <VerbPromptLabel>Write the English forms for:</VerbPromptLabel>
       <VerbPrompt>{word.meaning}</VerbPrompt>
-      <VerbHint>
-        Press Enter to move to the next field; on the last field Enter checks the whole verb.
-      </VerbHint>
 
       <VerbFields>
         {fields.map((field, fieldIndex) => {
@@ -134,17 +127,6 @@ export const VerbPracticeCard = ({
           );
         })}
       </VerbFields>
-
-      {evaluated && (
-        <VerbFeedback $tone={allCorrect ? 'correct' : 'wrong'} role={allCorrect ? 'status' : 'alert'}>
-          {allCorrect ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
-          <span>
-            {allCorrect
-              ? 'All forms are correct!'
-              : 'Not quite. Review the correct forms below each field before moving on.'}
-          </span>
-        </VerbFeedback>
-      )}
 
       <VerbActions>
         {!evaluated ? (
