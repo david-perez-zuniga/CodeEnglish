@@ -15,7 +15,8 @@ export const LayoutRoot = styled.div`
   }
 
   @media (max-width: 768px) {
-    --sidebar-width: 72px;
+    --sidebar-width: 0px;
+    height: 100dvh;
   }
 `;
 
@@ -38,6 +39,11 @@ export const Sidebar = styled.nav`
   &::-webkit-scrollbar { display: none; }
   -ms-overflow-style: none;
   scrollbar-width: none;
+
+  /* En móvil la navegación es por pilas: no se usa el sidebar lateral. */
+  @media (max-width: 768px) {
+    display: none;
+  }
 `;
 
 export const LogoArea = styled.div`
@@ -338,6 +344,15 @@ export const MainArea = styled.main`
   &::-webkit-scrollbar { display: none; }
   -ms-overflow-style: none;
   scrollbar-width: none;
+
+  /* En móvil: barra superior fija + pestañas inferiores y pantalla apilada. */
+  @media (max-width: 768px) {
+    margin-left: 0;
+    height: 100dvh;
+    padding-top: calc(56px + env(safe-area-inset-top));
+    padding-bottom: calc(62px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+  }
 `;
 
 

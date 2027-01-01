@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { getCurrentUser, logout, subscribeSession, type AuthUser } from '../../utils/auth';
 import { Dumbbell, Gamepad2, GraduationCap, LayoutDashboard, LogOut, User } from 'lucide-react';
+import { InstallAppButton } from '../InstallAppButton';
+import { MobileTabBarComponent, MobileTopBarComponent } from '../MobileStackNav';
+import { ScreenTransition } from '../MobileStackNav/styles';
 import {
   Avatar,
   DesktopLogo,
@@ -35,6 +38,7 @@ const navItems = [
 
 export const DashboardLayout = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [user, setUser] = useState<AuthUser | null>(() => getCurrentUser());
   const [logoutOpen, setLogoutOpen] = useState(false);
   const displayName = user?.username?.trim() || 'Account';
@@ -86,6 +90,8 @@ export const DashboardLayout = () => {
           </MenuList>
         </MenuWrapper>
 
+        <InstallAppButton variant="sidebar" />
+
         <ProfileWidget to="/dashboard/profile" title="View profile & progress">
           <Avatar>
             <User size={20} />
@@ -105,7 +111,11 @@ export const DashboardLayout = () => {
       </Sidebar>
 
       <MainArea>
-        <Outlet />
+        <MobileTopBarComponent onRequestLogout={() => setLogoutOpen(true)} />
+        <ScreenTransition key={location.pathname}>
+          <Outlet />
+        </ScreenTransition>
+        <MobileTabBarComponent />
       </MainArea>
 
       {logoutOpen && (
