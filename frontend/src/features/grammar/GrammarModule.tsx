@@ -10,7 +10,6 @@ import {
   SelectionSubtitle,
   SelectionTitle,
   Spacer,
-  TopBar,
 } from '../../components/StudyShared';
 import { subscribeSession } from '../../utils/auth';
 import { PrimaryButton, SecondaryButton } from '../learning/styles';
@@ -100,17 +99,17 @@ export const GrammarModule = () => {
       <Container>
         <BackgroundGlow />
 
-        <TopBar>
+        <S.GrammarHubTopBar>
           <BackButton type="button" onClick={() => navigate('/dashboard/learning')}>
             <ArrowLeft size={18} />
             Roadmap
           </BackButton>
           <HeaderTitle>
             <BookOpen size={20} />
-            Grammar
+            <span>Grammar</span>
           </HeaderTitle>
           <Spacer />
-        </TopBar>
+        </S.GrammarHubTopBar>
 
         <MainContent>
           <SelectionTitle>Grammar</SelectionTitle>
@@ -181,17 +180,17 @@ export const GrammarModule = () => {
       <Container>
         <BackgroundGlow />
 
-        <TopBar>
+        <S.GrammarHubTopBar>
           <BackButton type="button" onClick={closeTopic}>
             <ArrowLeft size={18} />
             Grammar
           </BackButton>
           <HeaderTitle>
             <BookOpen size={20} />
-            {activeTopic.title}
+            <span>{activeTopic.title}</span>
           </HeaderTitle>
           <Spacer />
-        </TopBar>
+        </S.GrammarHubTopBar>
 
         <MainContent>
           <S.GrammarContent>
@@ -295,17 +294,17 @@ export const GrammarModule = () => {
     <Container>
       <BackgroundGlow />
 
-      <TopBar>
+      <S.GrammarTopBar>
         <BackButton type="button" onClick={closeTopic}>
           <ArrowLeft size={18} />
           Grammar
         </BackButton>
         <HeaderTitle>
           <BookOpen size={20} />
-          {activeTopic.title}
+          <span>{activeTopic.title}</span>
         </HeaderTitle>
         <Spacer />
-      </TopBar>
+      </S.GrammarTopBar>
 
       <MainContent>
         <S.GrammarContent>

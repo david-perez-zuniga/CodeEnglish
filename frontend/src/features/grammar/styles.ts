@@ -1,9 +1,59 @@
 import styled, { keyframes } from 'styled-components';
+import { TopBar } from '../../components/StudyShared';
 import type { GrammarDifficulty, SentenceKind } from './types';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
+`;
+
+// En móvil la barra superior de la app ya muestra el botón de volver: este
+// header de página queda solo con el título del tema centrado y en una línea.
+export const GrammarTopBar = styled(TopBar)`
+  @media (max-width: 768px) {
+    padding: 0.35rem 0.85rem 0.15rem;
+    gap: 0.35rem;
+    justify-content: center;
+
+    > button {
+      display: none;
+    }
+
+    /* Oculta el Spacer de 100px */
+    > div:last-child {
+      display: none;
+    }
+
+    > div {
+      flex: 1;
+      min-width: 0;
+      justify-content: center;
+      gap: 0.35rem;
+      font-size: 1.05rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+
+      svg {
+        flex-shrink: 0;
+        width: 18px;
+        height: 18px;
+      }
+
+      span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+`;
+
+export const GrammarHubTopBar = styled(GrammarTopBar)`
+  @media (max-width: 768px) {
+    display: none;
+  }
 `;
 
 export const GrammarContent = styled.div`
@@ -152,6 +202,13 @@ export const TopicHeaderCard = styled.div`
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(168, 85, 247, 0.25);
+
+  @media (max-width: 768px) {
+    align-items: center;
+    text-align: center;
+    gap: 0.3rem;
+    padding: 0.7rem 0.9rem;
+  }
 `;
 
 export const TopicHeaderTitle = styled.h2`
@@ -159,12 +216,22 @@ export const TopicHeaderTitle = styled.h2`
   font-size: 1.5rem;
   font-weight: 800;
   color: white;
+
+  /* En móvil el título ya se muestra en GrammarTopBar */
+  @media (max-width: 768px) {
+    display: none;
+  }
 `;
 
 export const TopicHeaderSubtitle = styled.p`
   margin: 0;
   font-size: 0.92rem;
   color: rgba(255, 255, 255, 0.65);
+
+  @media (max-width: 768px) {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
 `;
 
 export const LevelStepper = styled.div`
@@ -496,8 +563,21 @@ export const WordChip = styled.button<{ $placed?: boolean }>`
 export const ActionsRow = styled.div`
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.75rem;
   flex-wrap: wrap;
+  width: 100%;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+
+    > button {
+      width: 100%;
+      justify-content: center;
+    }
+  }
 `;
 
 /* ---------- Niveles 2 y 3: traducción ---------- */
@@ -695,6 +775,10 @@ export const CompletionCard = styled.div`
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(52, 211, 153, 0.35);
   box-shadow: 0 0 42px -20px rgba(52, 211, 153, 0.8);
+
+  @media (max-width: 768px) {
+    padding: 1.5rem 1.1rem;
+  }
 `;
 
 export const CompletionIcon = styled.div`
@@ -714,6 +798,10 @@ export const CompletionTitle = styled.h2`
   font-size: 1.6rem;
   font-weight: 800;
   color: white;
+
+  @media (max-width: 768px) {
+    font-size: 1.3rem;
+  }
 `;
 
 export const CompletionText = styled.p`
