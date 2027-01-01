@@ -6,6 +6,7 @@ globalThis.window = { location: { hostname: 'localhost' } };
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 const roadmap = await server.ssrLoadModule('/src/features/learning/useRoadmapProgress.ts');
 const { API } = await server.ssrLoadModule('/src/utils/api.ts');
+const roadmapConfig = await server.ssrLoadModule('/src/features/learning/roadmapConfig.ts');
 
 test('legacy completed is passed; completed requires full mastery and gate', () => {
   const legacy = roadmap.parseProgress(JSON.stringify({ version: 1, steps: { 1: { status: 'completed', bestScore: 12 }, 3: { status: 'in_progress' } } }));
@@ -25,12 +26,63 @@ test('legacy completed is passed; completed requires full mastery and gate', () 
   assert.equal(roadmap.computeStepStates({ version: 1, steps: { 1: { status: 'passed' } } }, {})[1], 'in_progress');
 });
 
+test('migración v1->v2: el reto final pasa del paso 8 al 9 y el 8 queda para Idioms', () => {
+  const legacyChallenge = roadmap.parseProgress(
+    JSON.stringify({ version: 1, steps: { 8: { status: 'passed', bestScore: 13 } } }),
+  );
+  assert.equal(legacyChallenge.version, 2);
+  assert.equal(legacyChallenge.steps['8'], undefined);
+  assert.equal(legacyChallenge.steps['9'].status, 'passed');
+  assert.equal(legacyChallenge.steps['9'].bestScore, 13);
+
+  const modern = roadmap.parseProgress(
+    JSON.stringify({ version: 2, steps: { 8: { status: 'in_progress' } } }),
+  );
+  assert.equal(modern.steps['8'].status, 'in_progress');
+  assert.equal(modern.steps['9'], undefined);
+});
+
+test('Sayings e Idioms son pasos separados en el roadmap', () => {
+  const steps = roadmapConfig.ROADMAP_STEPS;
+  assert.equal(steps.length, 9);
+  const sayings = steps.find((step) => step.id === 7);
+  const idioms = steps.find((step) => step.id === 8);
+  const challenge = steps.find((step) => step.id === 9);
+  assert.equal(sayings.title, 'Sayings');
+  assert.equal(sayings.module, 'sayings');
+  assert.equal(idioms.title, 'Idioms');
+  assert.equal(idioms.module, 'idioms');
+  assert.equal(challenge.kind, 'challenge');
+  assert.ok(!steps.some((step) => step.title.includes('&') && /saying|idiom/i.test(step.title)));
+});
+
 test('ningún paso queda bloqueado (incluida la phase 4); estados por progreso propio; 80% boundary', () => {
-  const empty = { version: 1, steps: {} };
+  const empty = { version: 2, steps: {} };
   const allNew = roadmap.computeStepStates(empty, {});
-  for (const stepId of [1, 2, 3, 4, 5, 6, 7, 8]) {
+  for (const stepId of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
     assert.equal(allNew[stepId], 'unlocked', `step ${stepId} must be unlocked without progress`);
   }
+
+  // Sayings e Idioms evalúan su propio módulo por separado
+  const idiomsOnly = roadmap.computeStepStates(
+    { version: 2, steps: { 8: { status: 'passed' } } },
+    {
+      7: { total_words: 88, learning_count: 20, mastered_count: 10 },
+      8: { total_words: 265, learning_count: 0, mastered_count: 265 },
+    },
+  );
+  assert.equal(idiomsOnly[7], 'in_progress');
+  assert.equal(idiomsOnly[8], 'completed');
+
+  const bothPassed = roadmap.computeStepStates(
+    { version: 2, steps: { 7: { status: 'passed' }, 8: { status: 'passed' } } },
+    {
+      7: { total_words: 88, learning_count: 0, mastered_count: 88 },
+      8: { total_words: 265, learning_count: 0, mastered_count: 265 },
+    },
+  );
+  assert.equal(bothPassed[7], 'completed');
+  assert.equal(bothPassed[8], 'completed');
 
   const base = { version: 1, steps: { 1: { status: 'passed' }, 2: { status: 'passed' }, 3: { status: 'passed' }, 4: { status: 'passed' } } };
   const none = roadmap.computeStepStates(base, {});

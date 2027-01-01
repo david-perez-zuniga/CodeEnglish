@@ -88,7 +88,7 @@ export const ROADMAP_PHASES: RoadmapPhase[] = [
   {
     id: 3,
     title: 'Connection',
-    subtitle: 'Connect ideas with synonyms and expressions.',
+    subtitle: 'Connect ideas with synonyms, sayings and idioms.',
     steps: [
       {
         id: 6,
@@ -99,10 +99,17 @@ export const ROADMAP_PHASES: RoadmapPhase[] = [
       },
       {
         id: 7,
-        title: 'Sayings & Idioms',
-        description: 'Popular sayings and idiomatic expressions.',
+        title: 'Sayings',
+        description: 'Popular sayings and proverbs with their meaning.',
         kind: 'module',
         module: 'sayings',
+      },
+      {
+        id: 8,
+        title: 'Idioms',
+        description: 'Common idiomatic expressions and what they really mean.',
+        kind: 'module',
+        module: 'idioms',
       },
     ],
   },
@@ -112,7 +119,7 @@ export const ROADMAP_PHASES: RoadmapPhase[] = [
     subtitle: 'Put everything together under pressure.',
     steps: [
       {
-        id: 8,
+        id: 9,
         title: 'Mixed Review / Boss Challenge',
         description: 'Face the arcade challenge with everything you have learned.',
         kind: 'challenge',

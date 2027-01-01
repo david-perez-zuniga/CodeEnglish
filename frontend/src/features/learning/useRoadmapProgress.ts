@@ -25,7 +25,8 @@ export interface RoadmapStepProgress {
 }
 
 export interface RoadmapProgressData {
-  version: 1;
+  // v2: Sayings (7) e Idioms (8) son pasos separados y el reto final pasó a 9.
+  version: 2;
   steps: Record<string, RoadmapStepProgress>;
 }
 
@@ -44,7 +45,7 @@ const MODULE_STEP_TARGETS: ModuleStepTarget[] = ROADMAP_STEPS.flatMap((step) =>
     : [],
 );
 
-const emptyProgress = (): RoadmapProgressData => ({ version: 1, steps: {} });
+const emptyProgress = (): RoadmapProgressData => ({ version: 2, steps: {} });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -60,6 +61,7 @@ export const parseProgress = (raw: string | null): RoadmapProgressData => {
   }
   if (!isRecord(parsed) || !isRecord(parsed.steps)) return emptyProgress();
 
+  const isLegacyVersion = parsed.version !== 2;
   const knownIds = new Set(ROADMAP_STEPS.map((step) => String(step.id)));
   const steps: Record<string, RoadmapStepProgress> = {};
   for (const [id, value] of Object.entries(parsed.steps)) {
@@ -80,7 +82,15 @@ export const parseProgress = (raw: string | null): RoadmapProgressData => {
         ? { status: normalizedStatus }
         : { status: normalizedStatus, bestScore };
   }
-  return { version: 1, steps };
+
+  // Migración v1 -> v2: el paso 8 era el reto final de la phase 4; ahora el
+  // reto es el paso 9 y el 8 es el nuevo módulo de Idioms.
+  if (isLegacyVersion && steps['8'] !== undefined && steps['9'] === undefined) {
+    steps['9'] = steps['8'];
+    delete steps['8'];
+  }
+
+  return { version: 2, steps };
 };
 
 const readProgress = (): RoadmapProgressData => {
