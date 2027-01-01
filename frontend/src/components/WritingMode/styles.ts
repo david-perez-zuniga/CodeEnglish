@@ -11,7 +11,7 @@ const pulse = keyframes`
   100% { transform: scale(1); }
 `;
 
-export const WritingContainer = styled.div`
+export const WritingContainer = styled.div<{ $compact?: boolean }>`
   width: 100%;
   max-width: 600px;
   padding: 2rem;
@@ -24,15 +24,44 @@ export const WritingContainer = styled.div`
   align-items: center;
   animation: ${fadeIn} 0.6s ease-out;
   position: relative;
+  box-sizing: border-box;
+
+  @media (max-width: 768px) {
+    padding: 1rem 0.9rem;
+    border-radius: 18px;
+  }
+
+  ${({ $compact }) =>
+    $compact &&
+    css`
+      padding: 0.7rem 0.85rem;
+    `}
+`;
+
+export const WritingTopRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-bottom: 1rem;
+
+  @media (max-width: 768px) {
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+  }
 `;
 
 export const TimerContainer = styled.div`
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 6px;
   background: rgba(255, 255, 255, 0.1);
   border-radius: 3px;
-  margin-bottom: 1rem;
   overflow: hidden;
+
+  @media (max-width: 768px) {
+    height: 5px;
+  }
 `;
 
 export const TimerBar = styled.div<{ $percentage: number; $isWarning: boolean }>`
@@ -79,24 +108,48 @@ export const FeedbackBannerAnswer = styled.span`
   font-weight: 500;
 `;
 
-export const MeaningText = styled.h2`
+export const MeaningText = styled.h2<{ $compact?: boolean }>`
   font-size: 2.5rem;
   font-weight: 700;
   color: #a855f7;
-  margin-bottom: 0.5rem;
+  margin: 0 0 0.5rem;
   text-align: center;
+
+  @media (max-width: 768px) {
+    font-size: 1.9rem;
+    margin-bottom: 0.2rem;
+  }
+
+  ${({ $compact }) =>
+    $compact &&
+    css`
+      font-size: 1.5rem;
+      margin-bottom: 0.1rem;
+    `}
 `;
 
-export const InstructionText = styled.p`
+export const InstructionText = styled.p<{ $compact?: boolean }>`
   font-size: 1rem;
   color: rgba(255, 255, 255, 0.6);
-  margin-bottom: 1.5rem;
+  margin: 0 0 1.5rem;
   text-align: center;
+
+  @media (max-width: 768px) {
+    font-size: 0.85rem;
+    margin-bottom: 0.75rem;
+  }
+
+  ${({ $compact }) =>
+    $compact &&
+    css`
+      display: none;
+    `}
 `;
 
 export const WritingInput = styled.input`
   width: 100%;
   max-width: 400px;
+  box-sizing: border-box;
   padding: 1rem 1.5rem;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.05);
@@ -111,6 +164,7 @@ export const WritingInput = styled.input`
   &::placeholder {
     color: rgba(255, 255, 255, 0.3);
     font-weight: 400;
+    text-align: center;
   }
 
   &:focus {
@@ -118,12 +172,30 @@ export const WritingInput = styled.input`
     background: rgba(99, 102, 241, 0.1);
     box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
   }
+
+  @media (max-width: 768px) {
+    max-width: 100%;
+    padding: 0.65rem 0.9rem;
+    border-radius: 14px;
+    font-size: 1.3rem;
+  }
 `;
 
-export const SubmitHint = styled.p`
+export const SubmitHint = styled.p<{ $compact?: boolean }>`
   font-size: 0.85rem;
   color: rgba(255, 255, 255, 0.4);
-  margin-top: 1rem;
+  margin: 1rem 0 0;
+
+  @media (max-width: 768px) {
+    font-size: 0.74rem;
+    margin-top: 0.5rem;
+  }
+
+  ${({ $compact }) =>
+    $compact &&
+    css`
+      margin-top: 0.3rem;
+    `}
 `;
 
 export const FeedbackOverlay = styled.div<{ $isCorrect: boolean }>`
@@ -221,11 +293,16 @@ export const TimeUpAnswer = styled.div`
   text-align: center;
 `;
 
-export const ProgressInfo = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 1.5rem;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.9rem;
+export const ProgressInfo = styled.span`
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: #f5d0fe;
+  font-size: 0.86rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+
+  @media (max-width: 768px) {
+    font-size: 0.78rem;
+  }
 `;

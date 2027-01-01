@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, X, Clock } from 'lucide-react';
 import type { WritingModeProps } from './types';
 import { useWritingMode } from './hooks';
@@ -14,6 +14,7 @@ import {
   WritingInput,
   SubmitHint,
   ProgressInfo,
+  WritingTopRow,
 } from './styles';
 
 interface ExtendedWritingModeProps extends WritingModeProps {
@@ -32,6 +33,13 @@ export const WritingMode = ({
 }: ExtendedWritingModeProps) => {
   const isEnglishMode = answer === word;
   const inputRef = useRef<HTMLInputElement>(null);
+  // Detecta el teclado abierto en móvil comparando el viewport visible.
+  const [keyboardOpen, setKeyboardOpen] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      Boolean(window.visualViewport) &&
+      window.innerHeight - (window.visualViewport?.height ?? window.innerHeight) > 120,
+  );
 
   const {
     userInput,
@@ -52,11 +60,26 @@ export const WritingMode = ({
     }
   }, [currentIndex, showFeedback]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+    const viewport = window.visualViewport;
+    const updateKeyboard = () => {
+      setKeyboardOpen(window.innerHeight - viewport.height > 120);
+    };
+    viewport.addEventListener('resize', updateKeyboard);
+    return () => viewport.removeEventListener('resize', updateKeyboard);
+  }, []);
+
   return (
-    <WritingContainer>
-      <TimerContainer>
-        <TimerBar $percentage={isActive ? percentage : 100} $isWarning={isActive && isWarning} />
-      </TimerContainer>
+    <WritingContainer $compact={keyboardOpen}>
+      <WritingTopRow>
+        <TimerContainer>
+          <TimerBar $percentage={isActive ? percentage : 100} $isWarning={isActive && isWarning} />
+        </TimerContainer>
+        <ProgressInfo>
+          {currentIndex + 1} / {totalWords} words
+        </ProgressInfo>
+      </WritingTopRow>
 
       {showFeedback && isCorrect !== null && (
         <FeedbackBanner $isCorrect={isCorrect as boolean}>
@@ -78,8 +101,10 @@ export const WritingMode = ({
         </FeedbackBanner>
       )}
 
-      <MeaningText>{isEnglishMode ? meaning : word}</MeaningText>
-      <InstructionText>{isEnglishMode ? 'Write the word in English' : 'Escribe la palabra en español'}</InstructionText>
+      <MeaningText $compact={keyboardOpen}>{isEnglishMode ? meaning : word}</MeaningText>
+      <InstructionText $compact={keyboardOpen}>
+        {isEnglishMode ? 'Write the word in English' : 'Escribe la palabra en español'}
+      </InstructionText>
 
       <WritingInput
         ref={inputRef}
@@ -92,11 +117,9 @@ export const WritingMode = ({
         disabled={showFeedback}
       />
 
-      <SubmitHint>{isEnglishMode ? 'Press ENTER to submit' : 'Presiona ENTER para enviar'}</SubmitHint>
-
-      <ProgressInfo>
-        {currentIndex + 1} / {totalWords} words
-      </ProgressInfo>
+      <SubmitHint $compact={keyboardOpen}>
+        {isEnglishMode ? 'Press ENTER to submit' : 'Presiona ENTER para enviar'}
+      </SubmitHint>
     </WritingContainer>
   );
 };
