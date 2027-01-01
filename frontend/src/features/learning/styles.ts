@@ -75,6 +75,47 @@ export const SecondaryButton = styled.button`
 `;
 
 /* ---------- Stage A: StudyPreview ---------- */
+export const PreviewTopBar = styled(TopBar)`
+  @media (max-width: 768px) {
+    padding: 0.5rem 0.85rem 0.25rem;
+    gap: 0.5rem;
+
+    /* Oculta el Spacer de 100px para dar todo el ancho al título */
+    > div:last-child {
+      display: none;
+    }
+
+    > div {
+      flex: 1;
+      min-width: 0;
+      gap: 0.35rem;
+      font-size: 1rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+
+      svg {
+        flex-shrink: 0;
+        width: 18px;
+        height: 18px;
+      }
+
+      span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    > button {
+      flex-shrink: 0;
+      padding: 0.4rem 0.6rem;
+      font-size: 0.82rem;
+    }
+  }
+`;
+
 export const PreviewCard = styled.div`
   position: relative;
   width: 100%;
@@ -92,7 +133,8 @@ export const PreviewCard = styled.div`
   box-shadow: 0 0 40px -18px rgba(168, 85, 247, 0.7);
 
   @media (max-width: 768px) {
-    padding: 2.25rem 1.5rem;
+    padding: 1.5rem 1rem;
+    border-radius: 20px;
   }
 `;
 
@@ -127,7 +169,9 @@ export const WordTitle = styled.h2`
   padding: 0 2.5rem;
 
   @media (max-width: 768px) {
-    font-size: 2rem;
+    font-size: 1.7rem;
+    padding: 0 2rem;
+    margin-bottom: 0.35rem;
   }
 `;
 
@@ -136,6 +180,10 @@ export const MeaningText = styled.p`
   font-weight: 600;
   color: #c084fc;
   margin: 0;
+
+  @media (max-width: 768px) {
+    font-size: 1.05rem;
+  }
 `;
 
 export const VerbForms = styled.div`
@@ -144,6 +192,11 @@ export const VerbForms = styled.div`
   justify-content: center;
   gap: 0.75rem;
   margin-top: 1.5rem;
+
+  @media (max-width: 768px) {
+    gap: 0.45rem;
+    margin-top: 0.85rem;
+  }
 `;
 
 export const VerbForm = styled.div`
@@ -167,6 +220,19 @@ export const VerbForm = styled.div`
     font-size: 1rem;
     color: white;
   }
+
+  @media (max-width: 768px) {
+    padding: 0.4rem 0.65rem;
+    border-radius: 10px;
+
+    span {
+      font-size: 0.6rem;
+    }
+
+    strong {
+      font-size: 0.88rem;
+    }
+  }
 `;
 
 export const PreviewControls = styled.div`
@@ -176,6 +242,22 @@ export const PreviewControls = styled.div`
   gap: 1rem;
   flex-wrap: wrap;
   margin-top: 1.5rem;
+
+  @media (max-width: 768px) {
+    width: 100%;
+    max-width: 420px;
+    /* La acción principal (Next / Ready to Practice) primero y a ancho completo */
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0.55rem;
+    margin-top: 1rem;
+    padding-bottom: calc(1.75rem + env(safe-area-inset-bottom));
+
+    > button {
+      width: 100%;
+      min-height: 48px;
+    }
+  }
 `;
 
 /* ---------- Stage B: PracticeGate results ---------- */

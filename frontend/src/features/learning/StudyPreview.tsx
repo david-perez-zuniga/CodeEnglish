@@ -12,7 +12,6 @@ import {
   SelectionSubtitle,
   SelectionTitle,
   Spacer,
-  TopBar,
 } from '../../components/StudyShared';
 import { useSpeech } from '../../hooks/useSpeech';
 import type { LearningModuleName, LearningWord } from '../../types/learning';
@@ -25,6 +24,7 @@ import {
   PreviewCard,
   PreviewControls,
   PrimaryButton,
+  PreviewTopBar,
   SecondaryButton,
   StateMessage,
   VerbForm,
@@ -137,17 +137,17 @@ export const StudyPreview = ({
     <Container>
       <BackgroundGlow />
 
-      <TopBar>
+      <PreviewTopBar>
         <BackButton type="button" onClick={onBack}>
           <ArrowLeft size={18} />
           Roadmap
         </BackButton>
         <HeaderTitle>
           <Volume2 size={20} />
-          {stepTitle}
+          <span>{stepTitle}</span>
         </HeaderTitle>
         <Spacer />
-      </TopBar>
+      </PreviewTopBar>
 
       <MainContent>
         <SelectionTitle>Study Preview</SelectionTitle>
