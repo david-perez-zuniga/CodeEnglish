@@ -7,8 +7,6 @@ import {
   Container,
   HeaderTitle,
   MainContent,
-  SelectionSubtitle,
-  SelectionTitle,
   Spacer,
   TopBar,
 } from '../../components/StudyShared';
@@ -25,6 +23,9 @@ import {
   EmptyReviewText,
   FailedItem,
   FailedList,
+  GateContent,
+  GateSubtitle,
+  GateTitle,
   PrimaryButton,
   ReviewGroupTitle,
   ResultActions,
@@ -237,11 +238,11 @@ export const PracticeGate = ({
             words.length === 0 || !currentWord ? (
               <StateMessage>No words available for this practice. Go back and try again.</StateMessage>
             ) : (
-              <>
-                <SelectionTitle>Practice Gate · Verb Conjugations</SelectionTitle>
-                <SelectionSubtitle>
+              <GateContent>
+                <GateTitle>Practice Gate · Verb Conjugations</GateTitle>
+                <GateSubtitle>
                   Write the forms of each verb. Reach 80% to unlock the next step.
-                </SelectionSubtitle>
+                </GateSubtitle>
                 <VerbPracticeCard
                   key={currentWord.id}
                   word={currentWord}
@@ -251,16 +252,16 @@ export const PracticeGate = ({
                   onAnswer={handleAnswer}
                   onNext={handleNext}
                 />
-              </>
+              </GateContent>
             )
           ) : quizItems.length === 0 || !currentItem ? (
             <StateMessage>No words available for this practice. Go back and try again.</StateMessage>
           ) : (
-            <>
-              <SelectionTitle>Practice Gate</SelectionTitle>
-              <SelectionSubtitle>
+            <GateContent>
+              <GateTitle>Practice Gate</GateTitle>
+              <GateSubtitle>
                 Answer all {quizItems.length} words. Reach 80% to unlock the next step.
-              </SelectionSubtitle>
+              </GateSubtitle>
               <QuizCard
                 prompt={currentItem.prompt}
                 promptLabel={currentItem.promptLabel}
@@ -272,7 +273,7 @@ export const PracticeGate = ({
                 currentIndex={currentIndex}
                 totalWords={quizItems.length}
               />
-            </>
+            </GateContent>
           )
         ) : phase === 'passed' ? (
           <ResultCard>

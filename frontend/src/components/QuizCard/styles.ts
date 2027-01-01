@@ -58,6 +58,19 @@ export const OptionButton = styled.button<{ $state: 'idle' | 'correct' | 'wrong'
   ${({ disabled }) => !disabled && `&:hover { transform: translateY(-2px); border-color: rgba(99, 102, 241, 0.8); }`}
 `;
 
+export const ResultSlot = styled.div<{ $visible: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 96px;
+  margin-top: 6px;
+  visibility: ${({ $visible }) => ($visible ? 'visible' : 'hidden')};
+  opacity: ${({ $visible }) => ($visible ? 1 : 0)};
+  pointer-events: ${({ $visible }) => ($visible ? 'auto' : 'none')};
+  transition: opacity 0.15s ease;
+`;
+
 export const FeedbackText = styled.p<{ $correct: boolean }>`
   margin: 18px 0 0;
   font-size: 0.95rem;

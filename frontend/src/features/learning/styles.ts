@@ -298,6 +298,36 @@ export const ReviewGroupTitle = styled.p<{ $tone?: 'correct' | 'wrong' }>`
   font-weight: 700;
 `;
 
+/* ---------- Practice Gate: layout y espaciado seguro ---------- */
+export const GateContent = styled.div`
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.25rem 0 1rem;
+
+  @media (max-width: 768px) {
+    padding: 0.75rem 0 1.5rem;
+  }
+`;
+
+export const GateTitle = styled.h1`
+  font-size: 2rem;
+  font-weight: 700;
+  color: white;
+  margin: 0 0 0.5rem;
+  text-align: center;
+`;
+
+export const GateSubtitle = styled.p`
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0 0 1.5rem;
+  text-align: center;
+  max-width: 520px;
+  line-height: 1.45;
+`;
+
 /* ---------- Practice Gate: conjugación de verbos ---------- */
 export const VerbCard = styled.div`
   width: 100%;

@@ -351,6 +351,8 @@ export const MainArea = styled.main`
     height: 100dvh;
     padding-top: calc(56px + env(safe-area-inset-top));
     padding-bottom: calc(62px + env(safe-area-inset-bottom));
+    scroll-padding-top: calc(56px + env(safe-area-inset-top) + 12px);
+    scroll-padding-bottom: calc(62px + env(safe-area-inset-bottom) + 12px);
     box-sizing: border-box;
   }
 `;

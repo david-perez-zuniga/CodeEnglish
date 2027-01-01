@@ -9,6 +9,7 @@ import {
   OptionButton,
   FeedbackText,
   NextButton,
+  ResultSlot,
   TimerContainer,
   TimerBar,
 } from './styles';
@@ -147,22 +148,25 @@ const QuizItem = ({
         })}
       </OptionsGrid>
 
-      {answered && (
-        <>
-          {timedOut ? (
-            <FeedbackText $correct={false}>
-              <Clock size={16} /> Time&apos;s up!
-            </FeedbackText>
-          ) : (
-            <FeedbackText $correct={isCorrect}>
-              {isCorrect ? 'Correct!' : 'Incorrect'}
-            </FeedbackText>
-          )}
-          <NextButton type="button" onClick={goNext}>
-            Next
-          </NextButton>
-        </>
-      )}
+      <ResultSlot $visible={answered} aria-hidden={!answered}>
+        {timedOut ? (
+          <FeedbackText $correct={false}>
+            <Clock size={16} /> Time&apos;s up!
+          </FeedbackText>
+        ) : (
+          <FeedbackText $correct={isCorrect}>
+            {isCorrect ? 'Correct!' : 'Incorrect'}
+          </FeedbackText>
+        )}
+        <NextButton
+          type="button"
+          onClick={goNext}
+          disabled={!answered}
+          tabIndex={answered ? 0 : -1}
+        >
+          Next
+        </NextButton>
+      </ResultSlot>
 
       <ProgressInfo>
         {currentIndex + 1} / {totalWords}
