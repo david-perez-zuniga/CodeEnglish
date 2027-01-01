@@ -161,8 +161,8 @@ export const LearningRoadmap = () => {
   };
 
   const handleStepClick = (step: RoadmapStep) => {
-    const state = stepStates[step.id] ?? 'locked';
-    if (step.kind === 'comingSoon' || state === 'locked') return;
+    // Todos los pasos están desbloqueados: cualquier usuario puede entrar.
+    if (step.kind === 'comingSoon') return;
 
     if (step.kind === 'challenge') {
       // El reto final cuenta como completado al abrir el arcade.
@@ -240,7 +240,7 @@ export const LearningRoadmap = () => {
       <MainContent>
         <SelectionTitle>Your Learning Roadmap</SelectionTitle>
         <SelectionSubtitle>
-          Study the 15 cards first, then pass the 80% practice gate to unlock the next step.
+          Every module is open: study the cards and pass the 80% practice gate to complete each step.
         </SelectionSubtitle>
 
         <Timeline>
@@ -265,7 +265,7 @@ export const LearningRoadmap = () => {
                   <StepList>
                     {phase.steps.map((step) => {
                       const state = stepStates[step.id] ?? 'locked';
-                      const clickable = state !== 'locked' && step.kind !== 'comingSoon';
+                      const clickable = step.kind !== 'comingSoon';
                       const progress =
                         step.kind === 'module' ? moduleProgress[step.id] : undefined;
                       return (

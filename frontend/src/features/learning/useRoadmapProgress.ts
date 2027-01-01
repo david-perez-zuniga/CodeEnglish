@@ -102,17 +102,17 @@ const writeProgress = (data: RoadmapProgressData): void => {
   }
 };
 
-// El primer paso está siempre disponible; cada paso se desbloquea cuando el
-// paso anterior "real" aprobó su compuerta. Los pasos comingSoon nunca bloquean.
-// Un paso de módulo sólo queda 'completed' cuando el módulo está 100% dominado
-// y además la compuerta fue aprobada; si no, queda 'in_progress'.
+// Todos los pasos están siempre desbloqueados: ningún módulo exige haber
+// completado los anteriores, así cualquier usuario puede probar lo que quiera.
+// El estado refleja sólo el progreso propio de cada paso: 'completed' cuando
+// cumple su meta, 'in_progress' cuando hay avance (o se aprobó la compuerta sin
+// dominar todo el módulo) y 'unlocked' (Ready) cuando todavía no hay progreso.
 export const computeStepStates = (
   data: RoadmapProgressData,
   moduleProgress: RoadmapModuleProgress = {},
   grammarSummary?: GrammarSummary,
 ): RoadmapStepStates => {
   const states: RoadmapStepStates = {};
-  let previousAvailablePassed = true;
 
   for (const step of ROADMAP_STEPS) {
     if (step.kind === 'comingSoon') {
@@ -125,14 +125,11 @@ export const computeStepStates = (
     if (step.kind === 'challenge') {
       if (gatePassed) {
         states[step.id] = 'completed';
-      } else if (!previousAvailablePassed) {
-        states[step.id] = 'locked';
       } else if (saved?.status === 'in_progress') {
         states[step.id] = 'in_progress';
       } else {
         states[step.id] = 'unlocked';
       }
-      previousAvailablePassed = gatePassed;
       continue;
     }
 
@@ -144,14 +141,11 @@ export const computeStepStates = (
       const hasSome = grammarSummary !== undefined && grammarSummary.levelsCompleted > 0;
       if (fullyDone) {
         states[step.id] = 'completed';
-      } else if (!previousAvailablePassed) {
-        states[step.id] = 'locked';
       } else if (saved?.status === 'in_progress' || hasSome) {
         states[step.id] = 'in_progress';
       } else {
         states[step.id] = 'unlocked';
       }
-      previousAvailablePassed = fullyDone;
       continue;
     }
 
@@ -165,14 +159,11 @@ export const computeStepStates = (
 
     if (gatePassed && fullyMastered) {
       states[step.id] = 'completed';
-    } else if (!previousAvailablePassed) {
-      states[step.id] = 'locked';
     } else if (gatePassed || saved?.status === 'in_progress' || hasPartialProgress) {
       states[step.id] = 'in_progress';
     } else {
       states[step.id] = 'unlocked';
     }
-    previousAvailablePassed = gatePassed;
   }
 
   return states;
