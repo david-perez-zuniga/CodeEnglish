@@ -113,7 +113,7 @@ export const WritingMode = ({
         onChange={(e) => handleInputChange(e.target.value)}
         onFocus={handleInputFocus}
         onKeyDown={handleKeyDown}
-        placeholder={isEnglishMode ? 'Type your answer...' : 'Escribe tu respuesta...'}
+        placeholder={isEnglishMode ? 'Your answer...' : 'Tu respuesta...'}
         disabled={showFeedback}
       />
 
