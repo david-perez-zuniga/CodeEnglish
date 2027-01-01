@@ -1,5 +1,5 @@
 import styled, { keyframes } from 'styled-components';
-import { TopBar } from '../../components/StudyShared';
+import { MainContent, TopBar } from '../../components/StudyShared';
 import type { GrammarDifficulty, SentenceKind } from './types';
 
 const fadeIn = keyframes`
@@ -764,7 +764,21 @@ export const ErrorList = styled.ul`
 `;
 
 /* ---------- Tema completado ---------- */
+export const CompletionMain = styled(MainContent)`
+  @media (max-width: 768px) {
+    justify-content: center;
+    min-height: calc(
+      100dvh - 56px - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    padding: 0.75rem 1rem 1.25rem;
+    box-sizing: border-box;
+  }
+`;
+
 export const CompletionCard = styled.div`
+  width: 100%;
+  max-width: 640px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;

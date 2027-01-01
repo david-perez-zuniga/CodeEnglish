@@ -192,34 +192,32 @@ export const GrammarModule = () => {
           <Spacer />
         </S.GrammarHubTopBar>
 
-        <MainContent>
-          <S.GrammarContent>
-            <S.CompletionCard>
-              <S.CompletionIcon>
-                <CheckCircle2 size={36} />
-              </S.CompletionIcon>
-              <S.CompletionTitle>{activeTopic.title} completed!</S.CompletionTitle>
-              <S.CompletionText>
-                You finished all 4 levels of this topic. Your Grammar progress is saved and
-                reflected in the Learning Roadmap.
-              </S.CompletionText>
-              <S.ActionsRow>
-                <PrimaryButton type="button" onClick={closeTopic}>
-                  Back to Grammar
-                </PrimaryButton>
-                <SecondaryButton
-                  type="button"
-                  onClick={() => {
-                    setReviewing(true);
-                    setActiveLevel(1);
-                  }}
-                >
-                  Review levels
-                </SecondaryButton>
-              </S.ActionsRow>
-            </S.CompletionCard>
-          </S.GrammarContent>
-        </MainContent>
+        <S.CompletionMain>
+          <S.CompletionCard>
+            <S.CompletionIcon>
+              <CheckCircle2 size={36} />
+            </S.CompletionIcon>
+            <S.CompletionTitle>{activeTopic.title} completed!</S.CompletionTitle>
+            <S.CompletionText>
+              You finished all 4 levels of this topic. Your Grammar progress is saved and
+              reflected in the Learning Roadmap.
+            </S.CompletionText>
+            <S.ActionsRow>
+              <PrimaryButton type="button" onClick={closeTopic}>
+                Back to Grammar
+              </PrimaryButton>
+              <SecondaryButton
+                type="button"
+                onClick={() => {
+                  setReviewing(true);
+                  setActiveLevel(1);
+                }}
+              >
+                Review levels
+              </SecondaryButton>
+            </S.ActionsRow>
+          </S.CompletionCard>
+        </S.CompletionMain>
       </Container>
     );
   }
