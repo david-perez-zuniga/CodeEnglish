@@ -78,7 +78,8 @@ export const GameHeader = styled.header`
 
   @media (max-width: 768px) {
     flex-wrap: nowrap;
-    gap: 0.4rem;
+    justify-content: space-between;
+    gap: 0.55rem;
   }
 `;
 
@@ -156,13 +157,13 @@ export const Title = styled.h1`
   }
 
   @media (max-width: 768px) {
-    gap: 0.3rem;
-    font-size: 0.95rem;
+    gap: 0.35rem;
+    font-size: 1.02rem;
     white-space: nowrap;
 
     svg {
-      width: 16px;
-      height: 16px;
+      width: 17px;
+      height: 17px;
     }
   }
 `;
@@ -174,9 +175,9 @@ export const Badges = styled.div`
   gap: 0.4rem;
   flex-wrap: wrap;
 
+  /* En móvil el encabezado queda solo con Back, título y Best */
   @media (max-width: 768px) {
-    gap: 0.2rem;
-    flex-wrap: nowrap;
+    display: none;
   }
 `;
 
